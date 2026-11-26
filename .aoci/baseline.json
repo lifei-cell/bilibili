@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-18T15:31:50Z",
-  "updated_at": "2026-11-26T04:08:00Z",
+  "updated_at": "2026-11-26T08:51:25Z",
   "files": {
     ".env.prod.example": {
       "role": "index",
@@ -71,9 +71,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "db42a99123eeed83524efd3f20151056d11fb08ebf04ebc013d64df0f2bb9aeb",
-      "size": 131815,
-      "normalized_sha256": "db42a99123eeed83524efd3f20151056d11fb08ebf04ebc013d64df0f2bb9aeb"
+      "sha256": "4cb802b1f239161d84846b271e334c5736d728b744dc5193775fa207836a25d9",
+      "size": 133898,
+      "normalized_sha256": "4cb802b1f239161d84846b271e334c5736d728b744dc5193775fa207836a25d9"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -2597,9 +2597,9 @@
     },
     "bilibili-web/e2e/journey.spec.ts": {
       "role": "observe",
-      "sha256": "86607fade8c9160976acd0847e813678a003709222f86c518308a314ce1e52ad",
-      "size": 11009,
-      "normalized_sha256": "86607fade8c9160976acd0847e813678a003709222f86c518308a314ce1e52ad"
+      "sha256": "22452ee8e0603f5a3d4b65e99d1f7ed84e521d913059bb1a56ce9b982c505781",
+      "size": 15989,
+      "normalized_sha256": "22452ee8e0603f5a3d4b65e99d1f7ed84e521d913059bb1a56ce9b982c505781"
     },
     "bilibili-web/eslint.config.js": {
       "role": "index",
@@ -2639,9 +2639,9 @@
     },
     "bilibili-web/src/App.vue": {
       "role": "index",
-      "sha256": "bea35de142aea7e4c14d380afedd5e8fd89ac7ccaa4895350f89f68abf07f946",
-      "size": 3438,
-      "normalized_sha256": "b5159f67cc6264eb7f944b4628594e5a376b44569293131c92c1d5270bc133e7"
+      "sha256": "7b56bf941163f8ed15e6ae265be890dfbc169d40496d49e108d8a94272f513ee",
+      "size": 3650,
+      "normalized_sha256": "b3acada23f616566049922d5868ee2df0a4b642b4d6c954a31b8d36c9f6f35d9"
     },
     "bilibili-web/src/api/http.test.ts": {
       "role": "observe",
@@ -2657,9 +2657,9 @@
     },
     "bilibili-web/src/api/index.ts": {
       "role": "index",
-      "sha256": "719224d196c88701bbcc4bc1e052a073f800d1d8150181de3c77397feaddc81e",
-      "size": 7290,
-      "normalized_sha256": "af0522116f3747fff1624e8b5fa9d7527465b2527be42c7ea3d4a29b1b8a2eb2"
+      "sha256": "30f364ca7ce3c3701e49b8244f9ed506c24d57c03078e33179db911f1fe7e1f6",
+      "size": 7473,
+      "normalized_sha256": "b63b71605bdc471492c3cca8f2e8b18c4b56db72ec223d2d4ce2de4483e553be"
     },
     "bilibili-web/src/components/EmptyState.test.ts": {
       "role": "observe",
@@ -2673,6 +2673,12 @@
       "size": 380,
       "normalized_sha256": "1e49fd29991acfbb3d00ff1ad3c1a233bbd3df92a12ca7dce3c4a27b2475112a"
     },
+    "bilibili-web/src/components/LibraryVideoRow.vue": {
+      "role": "index",
+      "sha256": "9216f71c616cbc1349d7d9ab2aaf76e43094691cb8ecdfbafcf8a9c5c837ca52",
+      "size": 1958,
+      "normalized_sha256": "9216f71c616cbc1349d7d9ab2aaf76e43094691cb8ecdfbafcf8a9c5c837ca52"
+    },
     "bilibili-web/src/components/SubmissionResubmitForm.vue": {
       "role": "index",
       "sha256": "52aa21d528f5eaeb9b633b420b18cae9988350589e2ec52dc0aebdb6a42ca200",
@@ -2684,6 +2690,12 @@
       "sha256": "437b32b13c47e8f01eedc130dfe0354b9618bf9350eb19d08dc85f81a4c5cf6e",
       "size": 934,
       "normalized_sha256": "945127608fe4f587c559b4aff646086a7a2150e657e8181985a899f10f6bb837"
+    },
+    "bilibili-web/src/composables/usePlaybackHistory.ts": {
+      "role": "index",
+      "sha256": "4749f08ba08785928eea5759fed1b615783da99786a8eb67b4f66b1128a431b0",
+      "size": 2773,
+      "normalized_sha256": "4749f08ba08785928eea5759fed1b615783da99786a8eb67b4f66b1128a431b0"
     },
     "bilibili-web/src/env.d.ts": {
       "role": "index",
@@ -2699,9 +2711,9 @@
     },
     "bilibili-web/src/router/index.ts": {
       "role": "index",
-      "sha256": "0ec685728d9836dbf70d3cd701ed960c2568cb323d3c571877e304e26a0bdcaa",
-      "size": 1649,
-      "normalized_sha256": "f79c44988492625d2f74c35385c052f6337b492edcdd1d58590ba867c7bb7d91"
+      "sha256": "d7ba4027f5c6ed9aac22f6c3c7297b3ae92cb4458bffd43a6303baedebf70242",
+      "size": 1900,
+      "normalized_sha256": "21d915990b9753b5c288292a276c419e65395a72fbe2d0691e07096aadfca699"
     },
     "bilibili-web/src/services/chunkUpload.test.ts": {
       "role": "observe",
@@ -2727,6 +2739,18 @@
       "size": 2484,
       "normalized_sha256": "6792161ff3ad1f5e6b6940772d9cfde6559888253dc37ca0ca6858f5138f1e17"
     },
+    "bilibili-web/src/services/watchHistory.test.ts": {
+      "role": "observe",
+      "sha256": "c0caa6556dbc6e7ad4d18539d191139fc68c84ae6f9b8ca03e8339b805c9a018",
+      "size": 2237,
+      "normalized_sha256": "c0caa6556dbc6e7ad4d18539d191139fc68c84ae6f9b8ca03e8339b805c9a018"
+    },
+    "bilibili-web/src/services/watchHistory.ts": {
+      "role": "index",
+      "sha256": "a9170cdb29e0d21a3b29bed496175b94076bf9ccb663764d0f07d43970d68096",
+      "size": 1845,
+      "normalized_sha256": "a9170cdb29e0d21a3b29bed496175b94076bf9ccb663764d0f07d43970d68096"
+    },
     "bilibili-web/src/stores/auth.ts": {
       "role": "index",
       "sha256": "8f6b0fb6c14502ade26ddfaef4b4f60163144c14bb592aa74aca338c6fa27c39",
@@ -2735,15 +2759,15 @@
     },
     "bilibili-web/src/styles.css": {
       "role": "index",
-      "sha256": "e10699becab73566e234d86362228617fbba86c357778948a0f7d247883d740d",
-      "size": 8932,
-      "normalized_sha256": "06686d2da9b8d12102cdcbfcf53f264950c7dbc43b9b2e9e4984da525364de6a"
+      "sha256": "2cb3f3f4402b1d87614ff981d3c415c8e4944fd524bfe4daf3c4bac09aa523ba",
+      "size": 9304,
+      "normalized_sha256": "a4d208c670a0dbe1ef6631c4f7904d4b5c4c3f64aa51a5142d35f293fbcb3e01"
     },
     "bilibili-web/src/types/api.ts": {
       "role": "index",
-      "sha256": "19355614bedc6e731ca8ad1f7f26b33385cf7ccbb884cd28894e03243add1f54",
-      "size": 4681,
-      "normalized_sha256": "61a7debbcd013f347bdf82ab260165404425a7ef8393dbba7529ec5b5b55f83d"
+      "sha256": "6e94c7e95fca785dbc3e1a25f295b6f38a0aa21a0a9b4bdd04c8fb4461466eed",
+      "size": 4860,
+      "normalized_sha256": "dc49f616ab64806bb17a38973926888682063a0e4dbea5888512e7fad485c261"
     },
     "bilibili-web/src/utils/format.test.ts": {
       "role": "observe",
@@ -2768,6 +2792,12 @@
       "sha256": "9137c560a49a70bb297b7cfe535b9f2b5920291556c0148f5161d24937a16316",
       "size": 9688,
       "normalized_sha256": "0553557d6dc99c0a806a767e7fbb53561f4b6f0bfff58600874e9e4ffe0efff0"
+    },
+    "bilibili-web/src/views/CollectionsView.vue": {
+      "role": "index",
+      "sha256": "a9b327dba5e42b88f136faf4fc88c77878033b5bbd00d0a8394ab3053376b934",
+      "size": 3880,
+      "normalized_sha256": "a9b327dba5e42b88f136faf4fc88c77878033b5bbd00d0a8394ab3053376b934"
     },
     "bilibili-web/src/views/CreatorAnalyticsView.vue": {
       "role": "index",
@@ -2795,9 +2825,9 @@
     },
     "bilibili-web/src/views/ProfileView.vue": {
       "role": "index",
-      "sha256": "a92c932422d48a563dd7aa26c144f6244de7e145e2e0a334fbbba90df8f69009",
-      "size": 10964,
-      "normalized_sha256": "1ff8daeb5359543d1bf474c4469a5bd0177a863a72338776540ee43294353bce"
+      "sha256": "6a851af6252ddaff159a11b429c3a96d7ca49c5c9349d4fe49d5df9f44317546",
+      "size": 11191,
+      "normalized_sha256": "05318e5cb369f473aa3a13d860522982040ab18c480adba8acf56eda09450f31"
     },
     "bilibili-web/src/views/SearchView.vue": {
       "role": "index",
@@ -2813,9 +2843,15 @@
     },
     "bilibili-web/src/views/VideoView.vue": {
       "role": "index",
-      "sha256": "af880eb1e9c1cdbe84abc4c4ee983c3747c6288e4b5b15e48f3f3abfddbcf6b8",
-      "size": 27118,
-      "normalized_sha256": "f7198e953a0a21b4023536a1c4c0a2c9216eeeea6cfc0d4e654ab2e383888c66"
+      "sha256": "d3ee62ef29fac3801349d02167f63faf27f6a2ebded2d48138d5336fe7766c2c",
+      "size": 27699,
+      "normalized_sha256": "0500c71389710c8cfb97c75e2fe637f9b7c7762b9624d629b5e2217bc9e08935"
+    },
+    "bilibili-web/src/views/WatchHistoryView.vue": {
+      "role": "index",
+      "sha256": "a2310df86a37b25bcb28d5a1c50b6ec3c9d5969d39f9a0038f7961c90a03962e",
+      "size": 2332,
+      "normalized_sha256": "a2310df86a37b25bcb28d5a1c50b6ec3c9d5969d39f9a0038f7961c90a03962e"
     },
     "bilibili-web/tsconfig.app.json": {
       "role": "index",

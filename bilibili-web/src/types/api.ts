@@ -135,6 +135,16 @@ export interface CollectionFolder {
   videoCount: number
 }
 
+export interface CollectionItem {
+  id: number
+  videoId: number
+  folderId: number
+  title: string
+  coverUrl: string | null
+  authorName: string
+  duration: number
+}
+
 export interface UploadCheck {
   instant: boolean
   videoId: number | null

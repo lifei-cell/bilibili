@@ -1,6 +1,6 @@
 import { apiRequest } from './http'
 import type {
-  CollectionFolder, CommentItem, CurrentUser, DanmuItem, LoginResult, SearchVideo,
+  CollectionFolder, CollectionItem, CommentItem, CurrentUser, DanmuItem, LoginResult, SearchVideo,
   AdminVideo, ContentReport, DirectUploadInit, GovernancePage, UploadCheck, UploadMerge, UploadTranscodeTask,
   CreatorAnalytics, UserProfile, VideoCategory, VideoDetail, VideoListItem, VideoPlay,
   CreatorSubmission, SubmissionStatus, VideoResubmission,
@@ -49,6 +49,8 @@ export const socialApi = {
   comments: (videoId: number, params = { page: 1, size: 20, sort: 'hot' }) => apiRequest<CommentItem[]>({ method: 'GET', url: `/comment/list/${videoId}`, params }),
   comment: (data: { videoId: number; content: string; parentId?: number; replyToId?: number }) => apiRequest<{ commentId: number }>({ method: 'POST', url: '/comment', data }),
   collect: (videoId: number, collected: boolean, folderId = 0) => apiRequest<{ collected: boolean }>({ method: collected ? 'DELETE' : 'POST', url: '/collection', data: { videoId, folderId } }),
+  collections: (params: { folderId?: number; page: number; size: number }) =>
+    apiRequest<CollectionItem[]>({ method: 'GET', url: '/collection/list', params }),
   folders: () => apiRequest<CollectionFolder[]>({ method: 'GET', url: '/collection/folders' }),
 }
 

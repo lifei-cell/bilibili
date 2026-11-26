@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Bookmark, CheckCircle2, Eye, Flag, Heart, MessageCircle, Send, Share2, UserPlus } from 'lucide-vue-next'
 import Hls from 'hls.js'
 import { danmuApi, governanceApi, socialApi, videoApi } from '@/api'
+import { usePlaybackHistory } from '@/composables/usePlaybackHistory'
 import { DanmuConnection } from '@/services/danmuConnection'
 import { useAuthStore } from '@/stores/auth'
 import type { CommentItem, CommentReply, DanmuItem, VideoDetail, VideoPlay } from '@/types/api'
@@ -14,6 +15,7 @@ const router = useRouter()
 const auth = useAuthStore()
 const videoEl = ref<HTMLVideoElement>()
 const detail = ref<VideoDetail>()
+const playbackHistory = usePlaybackHistory(videoEl, detail, computed(() => auth.user?.id))
 const playInfo = ref<VideoPlay>()
 const comments = ref<CommentItem[]>([])
 const danmus = ref<DanmuItem[]>([])
@@ -113,6 +115,7 @@ function appendDanmu(item?: Partial<DanmuItem>) {
 }
 
 async function load() {
+  playbackHistory.flush()
   if (!Number.isFinite(videoId.value)) return
   const currentLoad = ++loadGeneration
   danmuConnection?.dispose()
@@ -150,6 +153,7 @@ async function load() {
 }
 
 async function changeQuality(quality: string) {
+  playbackHistory.flush()
   const time = videoEl.value?.currentTime || 0
   const paused = videoEl.value?.paused ?? true
   selectedQuality.value = quality
@@ -319,7 +323,18 @@ onBeforeUnmount(() => { danmuConnection?.dispose(); hls?.destroy() })
             <p><span><Eye :size="14" />{{ formatCount(detail.stats.viewCount) }} 播放</span><span><MessageCircle :size="14" />{{ formatCount(detail.stats.danmuCount) }} 弹幕</span></p>
           </div>
           <div class="player-wrap">
-            <video ref="videoEl" controls autoplay :poster="detail.coverUrl"></video>
+            <video
+              :key="detail.id"
+              ref="videoEl"
+              controls
+              autoplay
+              :poster="detail.coverUrl"
+              @loadedmetadata="playbackHistory.restore"
+              @durationchange="playbackHistory.restore"
+              @timeupdate="playbackHistory.track"
+              @pause="playbackHistory.flush"
+              @ended="playbackHistory.flush"
+            ></video>
             <div class="danmu-layer" aria-hidden="true"><span v-for="(item, index) in danmus.slice(-8)" :key="item.id" :style="{ color: item.color || '#fff', top: `${12 + (index % 6) * 11}%`, animationDelay: `${index * .7}s` }">{{ item.content }}</span></div>
           </div>
           <div class="player-bar">

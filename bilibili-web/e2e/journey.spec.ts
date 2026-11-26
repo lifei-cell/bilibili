@@ -60,6 +60,10 @@ async function mockGateway(page: Page, recovery = false) {
   let checkCount = 0
   let chunkCount = 0
   let analyticsRebuildCount = 0
+  const collectionRows = [0, 31].map((folderId, index) => ({
+    id: index + 1, videoId: 77, folderId, title: '测试作品', coverUrl: null, duration: 2,
+    authorName: 'Creator', viewCount: 1, createTime: '2026-09-22T12:00:00',
+  }))
   const checkTokens: string[] = []
   await page.route(/^https?:\/\/[^/]+\/api\//, async route => {
     const request = route.request()
@@ -73,6 +77,7 @@ async function mockGateway(page: Page, recovery = false) {
     }
     if (path === '/api/user/login') { loggedIn = true; return fulfill({ token: 'token-1', expiresIn: 3600, user }) }
     if (path === '/api/user/me') return fulfill(user)
+    if (path === '/api/user/profile/11') return fulfill({ ...user, signature: '', videoCount: 0, followerCount: 0, followingCount: 0, isFollowing: false })
     if (path === '/api/category/list') return fulfill([{ id: 8, parentId: 0, name: '科技', sort: 1 }])
     if (path === '/api/upload/check') {
       checkCount += 1
@@ -101,7 +106,24 @@ async function mockGateway(page: Page, recovery = false) {
     if (path === '/api/follow/status/11') return fulfill({ isFollowing: false })
     if (path === '/api/danmu/ws-ticket/77') return fulfill({ ticket: 'ws-ticket', expiresIn: 60 })
     if (path === '/api/danmu/send') return fulfill({ danmuId: 99 })
-    if (path === '/api/video/list') return fulfill([])
+    if (path === '/api/video/list' || path === '/api/video/user/11') return fulfill([])
+    if (path === '/api/collection/folders') {
+      return fulfill([
+        { id: 0, name: '默认收藏夹', videoCount: collectionRows.filter(row => row.folderId === 0).length },
+        { id: 31, name: '学习收藏', videoCount: collectionRows.filter(row => row.folderId === 31).length },
+      ])
+    }
+    if (path === '/api/collection/list') {
+      const folderId = new URL(request.url()).searchParams.get('folderId')
+      const results = folderId === null ? collectionRows : collectionRows.filter(row => row.folderId === Number(folderId))
+      return route.fulfill({ json: { ...ok(results), total: results.length } })
+    }
+    if (path === '/api/collection' && method === 'DELETE') {
+      const { videoId, folderId } = request.postDataJSON() as { videoId: number; folderId: number }
+      const index = collectionRows.findIndex(row => row.videoId === videoId && row.folderId === folderId)
+      if (index >= 0) collectionRows.splice(index, 1)
+      return fulfill({ collected: false })
+    }
     if (path === '/api/creator/analytics' && method === 'GET') return fulfill({
       startDate: '2026-09-16', endDate: '2026-09-22',
       totals: { viewCount: 12, likeCount: 3, collectCount: 2, commentCount: 1, danmuCount: 4 },
@@ -125,19 +147,36 @@ async function mockGateway(page: Page, recovery = false) {
     }
     throw new Error(`Unexpected API request: ${method} ${path}`)
   })
-  await page.route('**/media/**', route => route.fulfill({ status: 200, contentType: 'video/webm', body: playableVideo }))
+  await page.route('**/media/**', route => {
+    const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || '')
+    const headers = { 'Accept-Ranges': 'bytes' }
+    if (!range) return route.fulfill({ status: 200, contentType: 'video/webm', headers, body: playableVideo })
+
+    const start = Number(range[1])
+    const end = range[2] ? Math.min(Number(range[2]), playableVideo.length - 1) : playableVideo.length - 1
+    return route.fulfill({
+      status: 206, contentType: 'video/webm',
+      headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${playableVideo.length}` },
+      body: playableVideo.subarray(start, end + 1),
+    })
+  })
   return {
     get refreshCount() { return refreshCount }, get checkCount() { return checkCount },
     get chunkCount() { return chunkCount }, get analyticsRebuildCount() { return analyticsRebuildCount }, checkTokens,
   }
 }
 
-async function loginAndChooseVideo(page: Page) {
-  await page.goto('/upload')
+async function login(page: Page, destination: string) {
+  await page.goto(destination)
   await expect(page).toHaveURL(/\/auth\?redirect=/)
   await page.getByPlaceholder('请输入用户名').fill('creator')
   await page.getByPlaceholder('至少 8 位字符').fill('Password123')
   await page.locator('.submit-button').click()
+  await expect(page).toHaveURL(new URL(destination, page.url()).href)
+}
+
+async function loginAndChooseVideo(page: Page) {
+  await login(page, '/upload')
   await expect(page).toHaveURL(/\/upload$/)
   await page.locator('input[type=file]').setInputFiles({
     name: 'journey.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(5 * 1024 * 1024 + 16, 1),
@@ -178,6 +217,68 @@ test('401 refresh and interrupted chunk upload recover through the UI', async ({
   expect(gateway.checkCount).toBe(3)
   expect(gateway.checkTokens).toEqual(['token-1', 'token-2', 'token-2'])
   expect(gateway.chunkCount).toBe(3)
+})
+
+test('watch history survives a reload and resumes real media before a record is deleted', async ({ page }) => {
+  await mockGateway(page)
+  await login(page, '/history')
+  await expect(page.getByText('还没有观看记录')).toBeVisible()
+
+  await page.goto('/video/77')
+  const video = page.locator('video')
+  await video.evaluate(element => { (element as HTMLVideoElement).playbackRate = 0.5 })
+  await expect.poll(() => video.evaluate(element => (element as HTMLVideoElement).currentTime)).toBeGreaterThan(0.3)
+  const position = await video.evaluate(element => {
+    const player = element as HTMLVideoElement
+    player.pause()
+    return player.currentTime
+  })
+
+  await page.getByRole('link', { name: '观看历史' }).click()
+  await expect(page).toHaveURL(/\/history$/)
+  await page.reload()
+  await expect(page.getByText(/继续观看/)).toBeVisible()
+  await page.evaluate(() => {
+    document.addEventListener('seeked', event => {
+      if (event.target instanceof HTMLVideoElement) {
+        document.body.dataset.resumedAt = String(event.target.currentTime)
+      }
+    }, { capture: true, once: true })
+  })
+  await page.getByRole('link', { name: '测试作品', exact: true }).click()
+  await expect.poll(() => page.locator('body').getAttribute('data-resumed-at')).not.toBeNull()
+  const resumedAt = Number(await page.locator('body').getAttribute('data-resumed-at'))
+  expect(resumedAt).toBeCloseTo(position, 1)
+
+  await page.getByRole('link', { name: '观看历史' }).click()
+  await page.getByRole('button', { name: '删除记录' }).click()
+  await page.reload()
+  await expect(page.getByText('还没有观看记录')).toBeVisible()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('link', { name: 'BiliCloud 首页' }).click()
+  await page.getByRole('button', { name: '导航菜单' }).click()
+  await page.getByRole('link', { name: '观看历史' }).click()
+  await expect(page.getByRole('heading', { name: '观看历史' })).toBeVisible()
+})
+
+test('my collections filters folders and removes only the selected collection', async ({ page }) => {
+  await mockGateway(page)
+  await login(page, '/collections')
+  await page.getByRole('link', { name: '头像' }).click()
+  await page.getByRole('link', { name: '我的收藏' }).click()
+
+  const videos = page.getByRole('link', { name: '测试作品', exact: true })
+  await expect(videos).toHaveCount(2)
+  const folder = page.getByLabel('收藏夹')
+  await folder.selectOption({ label: '学习收藏' })
+  await expect(videos).toHaveCount(1)
+  await page.getByRole('button', { name: '移除收藏' }).click()
+  await expect(page.getByText('这里还没有收藏')).toBeVisible()
+
+  await folder.selectOption({ label: '默认收藏夹' })
+  await expect(videos).toHaveCount(1)
+  await expect(videos).toHaveAttribute('href', '/video/77')
 })
 
 test('creator analytics shows own trend and rebuilds without a selectable identity', async ({ page }) => {
