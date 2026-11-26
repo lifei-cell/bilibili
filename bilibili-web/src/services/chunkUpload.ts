@@ -2,11 +2,13 @@ import SparkMD5 from 'spark-md5'
 import { uploadApi } from '@/api'
 import type { UploadMerge } from '@/types/api'
 
-const CHUNK_SIZE = 5 * 1024 * 1024
+export const UPLOAD_CHUNK_SIZE = 5 * 1024 * 1024
 
-export async function uploadSmallVideo(file: File, fileMd5: string, onProgress: (value: number) => void): Promise<UploadMerge | { sourceUrl: string; instant: true }> {
-  const totalChunks = Math.ceil(file.size / CHUNK_SIZE)
+export async function uploadSmallVideo(file: File, fileMd5: string, onProgress: (value: number) => void, signal?: AbortSignal): Promise<UploadMerge | { sourceUrl: string; instant: true }> {
+  signal?.throwIfAborted()
+  const totalChunks = Math.ceil(file.size / UPLOAD_CHUNK_SIZE)
   const checked = (await uploadApi.check({ fileMd5, fileName: file.name, fileSize: file.size, totalChunks })).data
+  signal?.throwIfAborted()
   if (checked.instant && checked.sourceUrl) {
     onProgress(100)
     return { sourceUrl: checked.sourceUrl, instant: true }
@@ -15,8 +17,9 @@ export async function uploadSmallVideo(file: File, fileMd5: string, onProgress: 
   const uploaded = new Set(checked.uploadedChunks || [])
   for (let index = 0; index < totalChunks; index++) {
     if (!uploaded.has(index)) {
-      const blob = file.slice(index * CHUNK_SIZE, Math.min((index + 1) * CHUNK_SIZE, file.size))
+      const blob = file.slice(index * UPLOAD_CHUNK_SIZE, (index + 1) * UPLOAD_CHUNK_SIZE)
       const chunkMd5 = SparkMD5.ArrayBuffer.hash(await blob.arrayBuffer())
+      signal?.throwIfAborted()
       const data = new FormData()
       data.append('uploadId', checked.uploadId)
       data.append('fileMd5', fileMd5)
@@ -26,6 +29,7 @@ export async function uploadSmallVideo(file: File, fileMd5: string, onProgress: 
       data.append('totalChunks', String(totalChunks))
       data.append('file', blob, `${file.name}.part${index}`)
       await uploadApi.chunk(data)
+      signal?.throwIfAborted()
     }
     onProgress(15 + Math.round(((index + 1) / totalChunks) * 80))
   }

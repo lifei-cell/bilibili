@@ -729,7 +729,7 @@ styles.css[FU3S]: F:提供站点色彩、字体、响应式导航、通用按钮
 
 ===/<repository>/bilibili-web/src/api/===
 http.ts[II7S]: F:处理统一 API 包装、请求访问令牌及401后的刷新和重放 | R:code:bilibili-web/src/stores/auth.ts | A:apiRequest,refreshClient,observeAuthSession | S:访问令牌保存在模块内存，同一批401共享刷新请求，原请求最多重放一次
-index.ts[IB5T]: F:把前端账号、视频、互动、收藏查询、上传和创作者操作映射到网关API | R:code:bilibili-web/src/api/http.ts | A:userApi,videoApi,socialApi,uploadApi,governanceApi,creatorApi | S:-
+index.ts[IB5T]: F:把前端账号、视频、互动、收藏查询、上传、转码状态和创作者操作映射到网关API | R:code:bilibili-web/src/api/http.ts | A:userApi,videoApi,socialApi,uploadApi,governanceApi,creatorApi | S:转码状态请求编码任务ID并支持用AbortSignal取消
 
 ===/<repository>/bilibili-web/src/components/===
 EmptyState.vue[CU2T]: F:渲染可配置标题和说明的列表空状态 | R:- | A:title,description | S:-
@@ -741,9 +741,11 @@ LibraryVideoRow.vue[CU3T]: F:为收藏与观看历史复用带封面、片长、
 index.ts[EI5T]: F:注册公开和受保护的页面路由，包括收藏、观看历史和作者投稿管理，并恢复登录会话 | R:code:bilibili-web/src/stores/auth.ts | A:beforeEach,meta.auth,meta.admin,/history,/collections,/creator/submissions | S:未登录跳认证页并保留目标位置，管理员路由额外检查角色
 
 ===/<repository>/bilibili-web/src/services/===
-chunkUpload.ts[AB5T]: F:检查秒传及已存在分片并按5 MiB补传后请求合并 | R:code:bilibili-web/src/api/index.ts | A:uploadSmallVideo | S:只上传未完成片，合并使用同一uploadId
+chunkUpload.ts[AB5T]: F:检查秒传及已存在分片，按5 MiB补传并请求合并 | R:code:bilibili-web/src/api/index.ts | A:uploadSmallVideo,UPLOAD_CHUNK_SIZE | S:只上传未完成片，合并使用同一uploadId；取消时不继续后续分片，已接收分片可由下次检查复用
 danmuConnection.ts[IN6T]: F:为视频建 WebSocket 连接，领取票据、解析弹幕、心跳和重连 | R:- | A:DanmuConnection | S:世代变化使旧套接字回调失效，断开时清重连与心跳计时器
 watchHistory.ts[PD5T]: F:读取、覆盖更新及删除浏览器中的视频观看进度 | R:- | A:WatchHistoryEntry,readWatchHistory,saveWatchProgress,removeWatchHistoryEntry,watchHistoryKey | S:按登录账号隔离存储，同一视频只保留一条，更新后置顶并仅保留最近100条。坏记录不阻断读取
+uploadDraft.ts[PD5T]: F:按账号在浏览器读取、保存和清除单份投稿表单与上传交接快照 | R:- | A:UploadDraft,DraftMedia,readUploadDraft,writeUploadDraft,uploadDraftKey | S:写前核对原快照，发现变化时拒绝覆盖。媒体数据损坏时仍可恢复合法表单，不保存本地文件或直传签名
+videoUpload.ts[AB5T]: F:计算整文件MD5、选择分片或签名直传并返回源对象和转码交接身份 | R:code:bilibili-web/src/services/chunkUpload.ts,code:bilibili-web/src/api/index.ts | A:uploadVideo,onProgress,onUploadStart | S:达到20 MiB走签名PUT，成功上传后调用直传确认登记转码。秒传复用源对象，可能没有新任务ID
 
 ===/<repository>/bilibili-web/src/stores/===
 auth.ts[AI5T]: F:维护前端登录会话资料并处理刷新恢复、退出和清理 | R:code:bilibili-web/src/api/http.ts | A:useAuthStore,hydrate,logout,clear | S:并发恢复共享同一在途请求
@@ -762,7 +764,7 @@ HomeView.vue[EU4S]: F:展示推荐视频、分类与排序切换，并加载热�
 NotFoundView.vue[EU1T]: F:在未知路由显示404和返回首页入口 | R:- | A:NotFoundView.vue | S:-
 ProfileView.vue[EU4S]: F:展示创作者资料和公开作品，提供本人资料编辑、投稿管理和收藏入口 | R:code:bilibili-web/src/views/CreatorSubmissionsView.vue,code:bilibili-web/src/views/CollectionsView.vue | A:ProfileView.vue | S:仅本人可见收藏与投稿管理入口，缺少目标身份时跳登录
 SearchView.vue[EU4S]: F:用路由查询串同步搜索词、筛选及排序，展示分页结果 | R:- | A:SearchView.vue | S:每页12条，切换查询条件通过路由驱动
-UploadView.vue[EB6S]: F:选择视频、计算MD5、直传或分片并等待转码后提交初稿 | R:code:bilibili-web/src/services/chunkUpload.ts,code:bilibili-web/src/views/CreatorSubmissionsView.vue | A:startUpload,waitForTranscode,publish | S:达到20 MiB走签名直传，离页终止轮询。根据服务端投稿状态显示待审或风控未通过
+UploadView.vue[EB6T]: F:提供视频选择、上传进度、草稿提示、转码状态重试和投稿审核反馈 | R:code:bilibili-web/src/composables/useVideoSubmission.ts,code:bilibili-web/src/views/CreatorSubmissionsView.vue | A:UploadView.vue,重试状态查询,清空草稿 | S:草稿仅在当前浏览器恢复，手填封面优先于转码预览，投稿结果按服务端状态提示待审或风控未通过
 VideoView.vue[EU7L]: F:组合HLS播放、清晰度切换、观看进度、实时弹幕、评论、互动和举报 | R:code:bilibili-web/src/composables/usePlaybackHistory.ts,code:bilibili-web/src/services/danmuConnection.ts,code:bilibili-web/src/api/index.ts | A:load,changeQuality,sendDanmu,attachSource | S:切视频时保存旧进度、废弃上一加载并关闭其连接。切清晰度时沿用当时的位置与播放状态，离页释放HLS及弹幕连接
 CreatorSubmissionsView.vue[EU5S]: F:按审核状态分页查看本人投稿、阅读审核说明并提交驳回后的改稿 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/components/SubmissionResubmitForm.vue | A:load,resubmit,/creator/submissions | S:重提后切到服务器返回的状态并重新加载，只给已发布投稿提供公开查看入口
 CollectionsView.vue[EU5T]: F:分页展示本人收藏的视频，支持按收藏夹筛选、打开播放和移除指定收藏 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/components/LibraryVideoRow.vue | A:load,remove,/collections | S:查询省略夹ID表示全部，0是默认夹。移除时使用该记录的夹ID，同一视频在其他夹的记录不受影响
@@ -906,3 +908,4 @@ VideoInteractionStats.java[PD7T]: F:原子更新视频的点赞、收藏及评�
 
 ===/<repository>/bilibili-web/src/composables/===
 usePlaybackHistory.ts[AU5T]: F:绑定播放元素和当前账号，在加载媒体后恢复播放位置并按播放事件保存进度 | R:code:bilibili-web/src/services/watchHistory.ts | A:usePlaybackHistory,restore,track,flush | S:同一播放器会话只尝试恢复一次。只恢复未看完且位置仍在片长内的记录，暂停、结束和离页立即保存
+useVideoSubmission.ts[AB6M]: F:编排投稿表单、媒体上传、草稿恢复、转码轮询与审核提交 | R:code:bilibili-web/src/services/uploadDraft.ts,code:bilibili-web/src/services/videoUpload.ts,code:bilibili-web/src/api/index.ts | A:useVideoSubmission,startUpload,refreshTranscode,discardDraft,publish | S:先保存上传交接再查询状态。恢复任务后重新向服务端确认，换页停止本地轮询，提交被服务端接收后才清草稿

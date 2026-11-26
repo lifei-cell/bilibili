@@ -53,13 +53,15 @@ test.afterEach(async ({ page }, testInfo) => {
   }
 })
 
-async function mockGateway(page: Page, recovery = false) {
+async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draftRecovery?: boolean } = {}) {
   const playableVideo = await readFile(new URL('./fixtures/black-2s.webm', import.meta.url))
   let loggedIn = false
   let refreshCount = 0
   let checkCount = 0
   let chunkCount = 0
   let analyticsRebuildCount = 0
+  let transcodeCount = 0
+  const submissions: unknown[] = []
   const collectionRows = [0, 31].map((folderId, index) => ({
     id: index + 1, videoId: 77, folderId, title: '测试作品', coverUrl: null, duration: 2,
     authorName: 'Creator', viewCount: 1, createTime: '2026-09-22T12:00:00',
@@ -82,17 +84,27 @@ async function mockGateway(page: Page, recovery = false) {
     if (path === '/api/upload/check') {
       checkCount += 1
       checkTokens.push(request.headers().satoken || '')
-      if (recovery && checkCount === 1) return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ success: false, errorMsg: '请先登录', data: null, total: null }) })
-      return fulfill({ instant: false, videoId: null, sourceUrl: null, uploadId: 'upload-1', uploadedChunks: recovery && checkCount >= 3 ? [0] : [] })
+      if (options.chunkRecovery && checkCount === 1) return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ success: false, errorMsg: '请先登录', data: null, total: null }) })
+      return fulfill({ instant: false, videoId: null, sourceUrl: null, uploadId: 'upload-1', uploadedChunks: options.chunkRecovery && checkCount >= 3 ? [0] : [] })
     }
     if (path === '/api/upload/chunk') {
       chunkCount += 1
-      if (recovery && chunkCount === 2) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, errorMsg: '网络中断', data: null, total: null }) })
+      if (options.chunkRecovery && chunkCount === 2) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, errorMsg: '网络中断', data: null, total: null }) })
       return fulfill({ chunkIndex: chunkCount - 1, uploaded: true })
     }
     if (path === '/api/upload/merge') return fulfill({ sourceUrl: 'upload/source.mp4', fileMd5: 'md5', transcodeTaskId: 'task-1', transcodeStatus: 'completed' })
-    if (path === '/api/upload/transcode/task-1') return fulfill({ taskId: 'task-1', status: 'completed', retryCount: 0, errorMessage: null, outputUrl: '/media/77.m3u8', coverUrl: null, nextRetryTime: null })
-    if (path === '/api/video/publish') return fulfill({ videoId: 77, status: 0 })
+    if (path === '/api/upload/transcode/task-1') {
+      transcodeCount += 1
+      if (options.draftRecovery && transcodeCount === 1) return fulfill({ taskId: 'task-1', status: 'processing' })
+      if (options.draftRecovery && transcodeCount === 2) {
+        return route.fulfill({ status: 503, json: { success: false, errorMsg: '转码状态暂时不可用', data: null } })
+      }
+      return fulfill({ taskId: 'task-1', status: 'completed', retryCount: 0, errorMessage: null, outputUrl: '/media/77.m3u8', coverUrl: null, nextRetryTime: null })
+    }
+    if (path === '/api/video/publish') {
+      submissions.push(request.postDataJSON())
+      return fulfill({ videoId: 77, status: 0 })
+    }
     if (path === '/api/video/77') return fulfill({
       id: 77, title: '测试作品', description: '浏览器流程', coverUrl: '', duration: 2, categoryId: 8, tags: ['test'],
       author: { id: 11, nickname: 'Creator', avatar: '' },
@@ -162,7 +174,8 @@ async function mockGateway(page: Page, recovery = false) {
   })
   return {
     get refreshCount() { return refreshCount }, get checkCount() { return checkCount },
-    get chunkCount() { return chunkCount }, get analyticsRebuildCount() { return analyticsRebuildCount }, checkTokens,
+    get chunkCount() { return chunkCount }, get analyticsRebuildCount() { return analyticsRebuildCount },
+    get transcodeCount() { return transcodeCount }, checkTokens, submissions,
   }
 }
 
@@ -207,7 +220,7 @@ test('login, upload, publish, play and receive danmu after reconnect', async ({ 
 })
 
 test('401 refresh and interrupted chunk upload recover through the UI', async ({ page }) => {
-  const gateway = await mockGateway(page, true)
+  const gateway = await mockGateway(page, { chunkRecovery: true })
   await loginAndChooseVideo(page)
   await page.getByRole('button', { name: '开始上传' }).click()
   await expect(page.getByText('网络中断')).toBeVisible()
@@ -217,6 +230,49 @@ test('401 refresh and interrupted chunk upload recover through the UI', async ({
   expect(gateway.checkCount).toBe(3)
   expect(gateway.checkTokens).toEqual(['token-1', 'token-2', 'token-2'])
   expect(gateway.chunkCount).toBe(3)
+})
+
+test('upload draft restores text and the original transcode task after leaving the page', async ({ page }) => {
+  const gateway = await mockGateway(page, { draftRecovery: true })
+  await login(page, '/upload')
+  const title = page.getByLabel('作品标题')
+  const description = page.getByLabel('作品简介')
+  const tags = page.getByLabel('视频标签')
+  await title.fill('可恢复的投稿')
+  await description.fill('离开页面后继续编辑')
+  await tags.fill('恢复，视频')
+  await expect(page.getByText('草稿已保存到当前浏览器。')).toBeVisible()
+  await page.reload()
+  await expect(title).toHaveValue('可恢复的投稿')
+
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'draft.webm', mimeType: 'video/webm',
+    buffer: await readFile(new URL('./fixtures/black-2s.webm', import.meta.url)),
+  })
+  await page.getByRole('button', { name: '开始上传' }).click()
+  await expect.poll(() => gateway.transcodeCount).toBe(1)
+  await expect(page.getByRole('button', { name: '等待转码完成' })).toBeDisabled()
+  await page.reload()
+
+  await expect(page.getByText('draft.webm')).toBeVisible()
+  await expect(description).toHaveValue('离开页面后继续编辑')
+  await expect(tags).toHaveValue('恢复，视频')
+  await expect(page.getByRole('alert')).toContainText('转码状态暂时不可用')
+  await page.getByRole('button', { name: '重试状态查询' }).click()
+  await expect(page.getByRole('button', { name: '提交作品' })).toBeEnabled()
+  await description.fill('恢复后继续写的简介')
+  await page.getByRole('button', { name: '提交作品' }).click()
+  await expect(page.getByText('作品已提交审核。')).toBeVisible()
+  expect(gateway.chunkCount).toBe(1)
+  expect(gateway.transcodeCount).toBe(3)
+  expect(gateway.submissions).toEqual([expect.objectContaining({
+    title: '可恢复的投稿', description: '恢复后继续写的简介', tags: ['恢复', '视频'],
+    sourceUrl: 'upload/source.mp4', fileMd5: expect.stringMatching(/^[a-z0-9]{32}$/),
+  })])
+
+  await page.reload()
+  await expect(title).toBeEmpty()
+  await expect(page.getByRole('button', { name: '选择视频' })).toBeVisible()
 })
 
 test('watch history survives a reload and resumes real media before a record is deleted', async ({ page }) => {

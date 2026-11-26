@@ -66,7 +66,8 @@ export const uploadApi = {
   check: (data: { fileMd5: string; fileName: string; fileSize: number; totalChunks: number }) => apiRequest<UploadCheck>({ method: 'POST', url: '/upload/check', data }),
   chunk: (data: FormData) => apiRequest<{ chunkIndex: number; uploaded: boolean }>({ method: 'POST', url: '/upload/chunk', data }),
   merge: (data: { uploadId: string; fileMd5: string; fileName: string; totalChunks: number }) => apiRequest<UploadMerge>({ method: 'POST', url: '/upload/merge', data }),
-  transcodeStatus: (taskId: string) => apiRequest<UploadTranscodeTask>({ method: 'GET', url: `/upload/transcode/${taskId}` }),
+  transcodeStatus: (taskId: string, signal?: AbortSignal) =>
+    apiRequest<UploadTranscodeTask>({ method: 'GET', url: `/upload/transcode/${encodeURIComponent(taskId)}`, signal }),
   directInit: (data: { fileName: string; contentType: string; fileSize: number; fileMd5: string }) =>
     apiRequest<DirectUploadInit>({ method: 'POST', url: '/upload/direct/init', data }),
   directComplete: (uploadId: string) => apiRequest<UploadMerge>({ method: 'POST', url: '/upload/direct/complete', data: { uploadId } }),
