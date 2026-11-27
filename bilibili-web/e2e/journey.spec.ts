@@ -116,11 +116,29 @@ async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draft
       { quality: '480P', url: '/media/480.webm' }, { quality: '720P', url: '/media/720.webm' },
     ], playToken: 'play-token' })
     if (path === '/api/comment/list/77' || path === '/api/danmu/list/77') return fulfill([])
+    if (path === '/api/comment/thread/77/500') return fulfill({
+      id: 499, userId: 11, nickname: 'Creator', content: '被回复的评论', likeCount: 0, createTime: '2026-11-27T10:00:00',
+      replies: [{ id: 500, userId: 12, nickname: '小林', replyToId: 11, replyToNickname: 'Creator',
+        content: '这个讲解很清楚', likeCount: 0, createTime: '2026-11-27T11:00:00' }],
+    })
     if (path === '/api/like/status') return fulfill({ liked: false })
     if (path === '/api/follow/status/11') return fulfill({ isFollowing: false })
     if (path === '/api/danmu/ws-ticket/77') return fulfill({ ticket: 'ws-ticket', expiresIn: 60 })
     if (path === '/api/danmu/send') return fulfill({ danmuId: 99 })
     if (path === '/api/video/list' || path === '/api/video/user/11' || path === '/api/search/hot') return fulfill([])
+    if (path === '/api/user/notifications') {
+      const type = new URL(request.url()).searchParams.get('type')
+      return fulfill({ nextCursor: null, items: type === 'reply' ? [{
+        id: 500, videoId: 77, videoTitle: '测试作品', actorName: '小林', body: '这个讲解很清楚', createdAt: '2026-11-27T11:00:00',
+      }] : [{
+        id: 501, videoId: 45, videoTitle: '需补充资料的作品', reviewStatus: 2, body: '请补充作品来源', createdAt: '2026-11-27T12:00:00',
+      }] })
+    }
+    if (path === '/api/creator/submissions/45') return fulfill({
+      id: 45, title: '需补充资料的作品', description: '', tags: [], status: 2,
+      auditRemark: '请补充作品来源', updateTime: '2026-11-27T12:00:00',
+    })
+    if (path === '/api/creator/submissions' && method === 'GET') return fulfill({ records: [], total: 0 })
     if (path === '/api/video/following') {
       const params = new URL(request.url()).searchParams
       expect(params.has('userId')).toBe(false)
@@ -387,6 +405,28 @@ test('following feed requires login and keeps the first page while retrying its 
   await page.getByRole('link', { name: '关注动态' }).click()
   await expect(page.getByText('还没有关注动态')).toBeVisible()
   await expect(page.getByRole('link', { name: '去发现视频' })).toBeVisible()
+})
+
+test('notifications open a reply outside the first comment page and the matching submission', async ({ page }) => {
+  await mockGateway(page)
+  await login(page, '/notifications')
+  await expect(page.getByRole('heading', { name: '小林 回复了你' })).toBeVisible()
+  await page.getByRole('link', { name: '查看回复' }).click()
+  await expect(page).toHaveURL(/\/video\/77\?comment=500$/)
+  const reply = page.locator('#comment-500')
+  await expect(reply).toContainText('这个讲解很清楚')
+  await expect(reply).toHaveClass(/focused-comment/)
+  await expect(reply).toBeFocused()
+
+  await page.getByRole('link', { name: '站内消息' }).click()
+  await page.getByRole('button', { name: '投稿审核' }).click()
+  await expect(page.getByRole('heading', { name: '投稿审核未通过' })).toBeVisible()
+  await page.getByRole('link', { name: '查看投稿' }).click()
+  await expect(page).toHaveURL(/\/creator\/submissions\?video=45$/)
+  await expect(page.getByRole('heading', { name: '需补充资料的作品' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '修改并重提' })).toBeVisible()
+  await page.getByRole('link', { name: '查看全部投稿' }).click()
+  await expect(page.getByRole('heading', { name: '没有符合条件的投稿' })).toBeVisible()
 })
 
 test('creator analytics shows own trend and rebuilds without a selectable identity', async ({ page }) => {

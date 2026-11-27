@@ -41,13 +41,27 @@ public class CreatorSubmissionService {
         long userId = StpUtil.getLoginIdAsLong();
         long offset = (long) (page - 1) * size;
         List<CreatorSubmissionVO> records = videoMapper.selectCreatorSubmissions(userId, status, offset, size)
-                .stream().map(video -> new CreatorSubmissionVO(video.getId(), video.getTitle(),
-                        video.getDescription(), video.getCoverUrl(), VideoTags.decode(video.getTags()),
-                        video.getStatus(), video.getAuditRemark(), video.getUpdateTime())).toList();
+                .stream().map(this::toSubmission).toList();
         long total = videoMapper.selectCount(new LambdaQueryWrapper<Video>()
                 .eq(Video::getUserId, userId).eq(Video::getDeleted, 0)
                 .eq(status != null, Video::getStatus, status));
         return new GovernancePage<>(records, total);
+    }
+
+    public CreatorSubmissionVO get(long videoId) {
+        long userId = StpUtil.getLoginIdAsLong();
+        Video video = videoMapper.selectOne(new LambdaQueryWrapper<Video>()
+                .eq(Video::getId, videoId).eq(Video::getUserId, userId).eq(Video::getDeleted, 0));
+        if (video == null) {
+            throw new BusinessException("投稿不存在");
+        }
+        return toSubmission(video);
+    }
+
+    private CreatorSubmissionVO toSubmission(Video video) {
+        return new CreatorSubmissionVO(video.getId(), video.getTitle(), video.getDescription(),
+                video.getCoverUrl(), VideoTags.decode(video.getTags()), video.getStatus(),
+                video.getAuditRemark(), video.getUpdateTime());
     }
 
     @Transactional(rollbackFor = Exception.class)

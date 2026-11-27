@@ -3,7 +3,7 @@ import type {
   CollectionFolder, CollectionItem, CommentItem, CurrentUser, DanmuItem, FollowingFeed, FollowingFeedCursor, LoginResult, SearchVideo,
   AdminVideo, ContentReport, DirectUploadInit, GovernancePage, UploadCheck, UploadMerge, UploadTranscodeTask,
   CreatorAnalytics, UserProfile, VideoCategory, VideoDetail, VideoListItem, VideoPlay,
-  CreatorSubmission, SubmissionStatus, VideoResubmission,
+  CreatorSubmission, NotificationCursor, NotificationPage, NotificationType, SubmissionStatus, VideoResubmission,
 } from '@/types/api'
 
 export const userApi = {
@@ -16,6 +16,11 @@ export const userApi = {
   logout: () => apiRequest<void>({ method: 'POST', url: '/user/logout' }),
   me: () => apiRequest<CurrentUser>({ method: 'GET', url: '/user/me' }),
   profile: (userId: number) => apiRequest<UserProfile>({ method: 'GET', url: `/user/profile/${userId}` }),
+  notifications: (type: NotificationType, cursor?: NotificationCursor, signal?: AbortSignal) =>
+    apiRequest<NotificationPage>({
+      method: 'GET', url: '/user/notifications',
+      params: { type, beforeTime: cursor?.createdAt, beforeId: cursor?.id }, signal,
+    }),
   updateProfile: (data: Partial<Pick<CurrentUser, 'nickname' | 'avatar' | 'gender' | 'birthday' | 'signature'>>) =>
     apiRequest<void>({ method: 'PUT', url: '/user/profile', data }),
 }
@@ -52,6 +57,8 @@ export const socialApi = {
   followStatus: (userId: number) => apiRequest<{ isFollowing: boolean }>({ method: 'GET', url: `/follow/status/${userId}` }),
   follow: (userId: number, following: boolean) => apiRequest<{ following: boolean }>({ method: following ? 'DELETE' : 'POST', url: `/follow/${userId}` }),
   comments: (videoId: number, params = { page: 1, size: 20, sort: 'hot' }) => apiRequest<CommentItem[]>({ method: 'GET', url: `/comment/list/${videoId}`, params }),
+  commentThread: (videoId: number, commentId: number) =>
+    apiRequest<CommentItem>({ method: 'GET', url: `/comment/thread/${videoId}/${commentId}` }),
   comment: (data: { videoId: number; content: string; parentId?: number; replyToId?: number }) => apiRequest<{ commentId: number }>({ method: 'POST', url: '/comment', data }),
   collect: (videoId: number, collected: boolean, folderId = 0) => apiRequest<{ collected: boolean }>({ method: collected ? 'DELETE' : 'POST', url: '/collection', data: { videoId, folderId } }),
   collections: (params: { folderId?: number; page: number; size: number }) =>
@@ -94,6 +101,8 @@ export const governanceApi = {
 export const creatorApi = {
   submissions: (params: { status?: SubmissionStatus; page: number; size: number }) =>
     apiRequest<GovernancePage<CreatorSubmission>>({ method: 'GET', url: '/creator/submissions', params }),
+  submission: (videoId: number) =>
+    apiRequest<CreatorSubmission>({ method: 'GET', url: `/creator/submissions/${videoId}` }),
   resubmit: (videoId: number, data: VideoResubmission) =>
     apiRequest<{ videoId: number; status: SubmissionStatus }>({ method: 'POST', url: `/creator/submissions/${videoId}/resubmit`, data }),
   analytics: (params: { startDate: string; endDate: string; limit?: number }) =>

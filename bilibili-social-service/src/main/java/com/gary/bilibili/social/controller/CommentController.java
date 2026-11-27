@@ -49,6 +49,12 @@ public class CommentController {
         return Result.ok(result.getRecords(), result.getTotal());
     }
 
+    @GetMapping("/thread/{videoId}/{commentId}")
+    public Result<CommentListVO> getThread(@PathVariable @Min(1) Long videoId,
+                                            @PathVariable @Min(1) Long commentId) {
+        return Result.ok(commentService.getThread(videoId, commentId));
+    }
+
     @DeleteMapping("/{commentId}")
     public Result<Void> delete(@PathVariable @Min(1) Long commentId) {
         commentService.delete(commentId);

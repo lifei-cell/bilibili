@@ -112,22 +112,34 @@ public class CommentServiceImpl implements CommentService {
 
         List<CommentListVO> records = new ArrayList<>(rows.size());
         for (CommentRow row : rows) {
-            CommentListVO item = new CommentListVO();
-            item.setId(row.getId());
-            item.setUserId(row.getUserId());
-            item.setNickname(row.getNickname());
-            item.setAvatar(row.getAvatar());
-            item.setContent(row.getContent());
-            item.setLikeCount(row.getLikeCount());
-            item.setCreateTime(row.getCreateTime());
-            item.setReplies(replies.getOrDefault(row.getId(), Collections.emptyList()));
-            records.add(item);
+            records.add(toComment(row, replies));
         }
-
         CommentPage result = new CommentPage();
         result.setRecords(records);
         result.setTotal(nullToZero(commentMapper.countTopLevel(videoId)));
         return result;
+    }
+
+    @Override
+    public CommentListVO getThread(Long videoId, Long commentId) {
+        CommentRow thread = commentMapper.selectThread(videoId, commentId);
+        if (thread == null) {
+            throw new BusinessException("评论已不可查看");
+        }
+        return toComment(thread, loadReplies(List.of(thread.getId())));
+    }
+
+    private CommentListVO toComment(CommentRow row, Map<Long, List<CommentReplyVO>> replies) {
+        CommentListVO item = new CommentListVO();
+        item.setId(row.getId());
+        item.setUserId(row.getUserId());
+        item.setNickname(row.getNickname());
+        item.setAvatar(row.getAvatar());
+        item.setContent(row.getContent());
+        item.setLikeCount(row.getLikeCount());
+        item.setCreateTime(row.getCreateTime());
+        item.setReplies(replies.getOrDefault(row.getId(), List.of()));
+        return item;
     }
 
     @Override

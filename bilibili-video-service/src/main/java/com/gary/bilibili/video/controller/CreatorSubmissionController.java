@@ -37,6 +37,11 @@ public class CreatorSubmissionController {
         return Result.ok(submissionService.list(status, page, size));
     }
 
+    @GetMapping("/{videoId}")
+    public Result<CreatorSubmissionVO> get(@PathVariable @Min(1) long videoId) {
+        return Result.ok(submissionService.get(videoId));
+    }
+
     @PostMapping("/{videoId}/resubmit")
     public Result<VideoPublishVO> resubmit(@PathVariable @Min(1) long videoId,
                                            @Valid @RequestBody VideoResubmitDTO request) {

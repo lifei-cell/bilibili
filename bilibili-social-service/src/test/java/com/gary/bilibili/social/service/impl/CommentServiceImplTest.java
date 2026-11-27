@@ -127,6 +127,23 @@ class CommentServiceImplTest {
     }
 
     @Test
+    void shouldResolveAReplyToItsVisibleThread() {
+        CommentRow parent = new CommentRow();
+        parent.setId(80001L);
+        CommentRow reply = new CommentRow();
+        reply.setId(80002L);
+        reply.setParentId(80001L);
+        when(commentMapper.selectThread(10001L, 80002L)).thenReturn(parent);
+        when(commentMapper.selectReplies(List.of(80001L))).thenReturn(List.of(reply));
+
+        var thread = commentService.getThread(10001L, 80002L);
+        assertThat(thread.getId()).isEqualTo(80001L);
+        assertThat(thread.getReplies()).singleElement().satisfies(item -> assertThat(item.getId()).isEqualTo(80002L));
+        assertThatThrownBy(() -> commentService.getThread(10002L, 80002L))
+                .isInstanceOf(BusinessException.class).hasMessage("评论已不可查看");
+    }
+
+    @Test
     void shouldAllowVideoAuthorToDeleteCommentTree() {
         Comment comment = new Comment();
         comment.setId(80001L);

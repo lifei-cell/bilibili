@@ -1,0 +1,39 @@
+package com.gary.bilibili.user.controller;
+
+import com.gary.bilibili.common.result.Result;
+import com.gary.bilibili.user.service.NotificationService;
+import com.gary.bilibili.user.vo.NotificationPageVO;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDateTime;
+
+@Validated
+@RestController
+@RequestMapping({"/user/notifications", "/api/user/notifications"})
+public class NotificationController {
+    private final NotificationService service;
+
+    public NotificationController(NotificationService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    public ResponseEntity<Result<NotificationPageVO>> list(
+            @RequestParam(defaultValue = "reply") @Pattern(regexp = "reply|review") String type,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime beforeTime,
+            @RequestParam(required = false) @Min(1) Long beforeId) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(Result.ok(service.list(type, size, beforeTime, beforeId)));
+    }
+}

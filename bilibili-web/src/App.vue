@@ -54,7 +54,7 @@ onMounted(async () => {
           <RouterLink class="avatar-link" :to="`/space/${auth.user?.id}`">
             <img :src="auth.user?.avatar || avatarFallback(auth.user?.nickname || auth.user?.username)" alt="头像" />
           </RouterLink>
-          <button class="icon-button" title="消息"><Bell :size="20" /></button>
+          <RouterLink class="icon-button notifications-entry" to="/notifications" title="站内消息" aria-label="站内消息"><Bell :size="20" aria-hidden="true" /></RouterLink>
           <RouterLink class="icon-button" to="/history" aria-label="观看历史" title="观看历史"><Clock3 :size="20" /></RouterLink>
         </template>
         <RouterLink v-else class="login-button" to="/auth">登录</RouterLink>
@@ -65,6 +65,7 @@ onMounted(async () => {
     <div v-if="mobileOpen" class="mobile-menu">
       <RouterLink to="/" @click="mobileOpen = false">首页</RouterLink>
       <RouterLink to="/following" @click="mobileOpen = false">关注动态</RouterLink>
+      <RouterLink v-if="auth.isLoggedIn" to="/notifications" @click="mobileOpen = false">站内消息</RouterLink>
       <RouterLink v-if="auth.isLoggedIn" to="/history" @click="mobileOpen = false">观看历史</RouterLink>
       <RouterLink v-for="item in categories.slice(0, 6)" :key="item.id" :to="{ name: 'search', query: { categoryId: item.id } }" @click="mobileOpen = false">{{ item.name }}</RouterLink>
     </div>

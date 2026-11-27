@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { Film, Plus } from 'lucide-vue-next'
 import { creatorApi } from '@/api'
 import EmptyState from '@/components/EmptyState.vue'
@@ -8,6 +9,13 @@ import type { CreatorSubmission, SubmissionStatus, VideoResubmission } from '@/t
 import { relativeTime } from '@/utils/format'
 
 const pageSize = 12
+const route = useRoute()
+const focusedVideoId = computed(() => {
+  const value = route.query.video
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return undefined
+  const id = Number(value)
+  return Number.isSafeInteger(id) && id > 0 ? id : undefined
+})
 const statusLabels: Record<SubmissionStatus, string> = { 0: '待审核', 1: '已发布', 2: '已驳回', 3: '已下架' }
 const statusOptions: SubmissionStatus[] = [0, 1, 2, 3]
 const status = ref<SubmissionStatus>()
@@ -20,20 +28,26 @@ const saving = ref(false)
 const loadError = ref('')
 const saveError = ref('')
 const notice = ref('')
+let loadGeneration = 0
 
 async function load(targetPage = 1) {
+  const generation = ++loadGeneration
+  const videoId = focusedVideoId.value
   loading.value = true
   loadError.value = ''
   editing.value = undefined
   try {
-    const { data } = await creatorApi.submissions({ status: status.value, page: targetPage, size: pageSize })
+    const data = videoId
+      ? { records: [(await creatorApi.submission(videoId)).data], total: 1 }
+      : (await creatorApi.submissions({ status: status.value, page: targetPage, size: pageSize })).data
+    if (generation !== loadGeneration) return
     records.value = data.records
     total.value = data.total
     page.value = targetPage
   } catch (error) {
-    loadError.value = error instanceof Error ? error.message : '投稿加载失败'
+    if (generation === loadGeneration) loadError.value = error instanceof Error ? error.message : '投稿加载失败'
   } finally {
-    loading.value = false
+    if (generation === loadGeneration) loading.value = false
   }
 }
 
@@ -58,7 +72,11 @@ async function resubmit(id: number, data: VideoResubmission) {
   }
 }
 
-onMounted(() => load())
+watch(focusedVideoId, () => {
+  status.value = undefined
+  notice.value = ''
+  void load()
+}, { immediate: true })
 </script>
 
 <template>
@@ -68,7 +86,10 @@ onMounted(() => load())
       <RouterLink class="primary-button" to="/upload"><Plus :size="17" />发布新作品</RouterLink>
     </header>
     <section class="submissions-panel" aria-label="我的投稿" :aria-busy="loading">
-      <div class="panel-toolbar">
+      <div v-if="focusedVideoId" class="panel-toolbar">
+        <RouterLink class="ghost-button" :to="{ name: 'creator-submissions' }">查看全部投稿</RouterLink>
+      </div>
+      <div v-else class="panel-toolbar">
         <label class="field" for="submission-status">审核状态</label>
         <select id="submission-status" v-model="status" :disabled="loading || saving" @change="load()">
           <option :value="undefined">全部状态</option>

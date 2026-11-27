@@ -125,3 +125,6 @@ img { display: block; max-width: 100%; }
   .video-grid, .loading-grid { gap: 22px 10px; }
   .video-card__body h3 { font-size: 13px; }
 }
+@media (min-width: 601px) and (max-width: 900px) {
+  .header-actions .notifications-entry { display: grid; }
+}

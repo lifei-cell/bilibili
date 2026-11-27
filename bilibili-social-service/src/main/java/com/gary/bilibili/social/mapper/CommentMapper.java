@@ -43,6 +43,21 @@ public interface CommentMapper extends BaseMapper<Comment> {
                                     @Param("size") int size);
 
     @Select("""
+            select p.id, p.user_id, u.nickname, u.avatar, p.video_id, p.parent_id,
+                   p.reply_to_id, p.content, p.like_count, p.create_time
+            from comment target
+            join video v on v.id = target.video_id and v.status = 1 and v.deleted = 0
+            join sys_user author on author.id = target.user_id and author.deleted = 0
+            join comment p on p.id = case when target.parent_id = 0 then target.id else target.parent_id end
+                          and p.video_id = target.video_id and p.parent_id = 0
+                          and p.status = 0 and p.deleted = 0
+            join sys_user u on u.id = p.user_id and u.deleted = 0
+            where target.id = #{commentId} and target.video_id = #{videoId}
+              and target.status = 0 and target.deleted = 0
+            """)
+    CommentRow selectThread(@Param("videoId") Long videoId, @Param("commentId") Long commentId);
+
+    @Select("""
             <script>
             select c.id, c.user_id, u.nickname, u.avatar, c.video_id, c.parent_id,
                    c.reply_to_id, ru.nickname as reply_to_nickname,

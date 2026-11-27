@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Bookmark, CheckCircle2, Eye, Flag, Heart, MessageCircle, Send, Share2, UserPlus } from 'lucide-vue-next'
 import Hls from 'hls.js'
 import { danmuApi, governanceApi, socialApi, videoApi } from '@/api'
+import { useCommentFocus } from '@/composables/useCommentFocus'
 import { usePlaybackHistory } from '@/composables/usePlaybackHistory'
 import { DanmuConnection } from '@/services/danmuConnection'
 import { useAuthStore } from '@/stores/auth'
@@ -32,6 +33,8 @@ const commentLikes = ref<Record<number, boolean>>({})
 const danmuText = ref('')
 const danmuColor = ref('#ffffff')
 const loading = ref(true)
+const { targetId: focusedCommentId, fetchComments } = useCommentFocus(comments, loading)
+const focusUnavailable = ref(false)
 const error = ref('')
 const actionError = ref('')
 const actionLoading = ref('')
@@ -94,8 +97,9 @@ async function loadCommentLikeStatuses() {
 }
 
 async function refreshComments() {
-  const result = await socialApi.comments(videoId.value)
-  comments.value = result.data || []
+  const result = await fetchComments(videoId.value)
+  comments.value = result.records
+  focusUnavailable.value = result.unavailable
   await loadCommentLikeStatuses()
 }
 
@@ -120,16 +124,18 @@ async function load() {
   const currentLoad = ++loadGeneration
   danmuConnection?.dispose()
   loading.value = true
+  focusUnavailable.value = false
   error.value = ''
   try {
     const [detailResult, playResult, commentResult, danmuResult] = await Promise.all([
-      videoApi.detail(videoId.value), videoApi.play(videoId.value), socialApi.comments(videoId.value), danmuApi.list(videoId.value),
+      videoApi.detail(videoId.value), videoApi.play(videoId.value), fetchComments(videoId.value), danmuApi.list(videoId.value),
     ])
     if (currentLoad !== loadGeneration) return
     detail.value = detailResult.data
     playInfo.value = playResult.data
     selectedQuality.value = playResult.data.defaultQuality || playResult.data.qualities?.[0]?.quality || ''
-    comments.value = commentResult.data || []
+    comments.value = commentResult.records
+    focusUnavailable.value = commentResult.unavailable
     commentLikes.value = {}
     danmus.value = danmuResult.data || []
     danmuConnection = new DanmuConnection({
@@ -306,7 +312,7 @@ function attachSource(source: string, element?: HTMLVideoElement) {
   }
 }
 
-watch(() => route.params.id, load, { immediate: true })
+watch([() => route.params.id, focusedCommentId], load, { immediate: true })
 watch([currentSource, videoEl], ([source, element]) => attachSource(source, element), { flush: 'post' })
 onBeforeUnmount(() => { danmuConnection?.dispose(); hls?.destroy() })
 </script>
@@ -367,8 +373,16 @@ onBeforeUnmount(() => { danmuConnection?.dispose(); hls?.destroy() })
               <textarea v-model="commentText" maxlength="1000" :placeholder="auth.isLoggedIn ? '分享你的想法…' : '登录后参与评论'" @focus="!auth.isLoggedIn && requireAuth()"></textarea>
               <button class="primary-button" :disabled="!commentText.trim() || actionLoading === 'comment'"><Send :size="16" />发布</button>
             </form>
+            <p v-if="focusUnavailable" class="notice" role="status">这条评论暂时无法查看。</p>
             <div v-if="comments.length" class="comment-list">
-              <article v-for="comment in comments" :key="comment.id" class="comment-item">
+              <article
+                v-for="comment in comments"
+                :id="`comment-${comment.id}`"
+                :key="comment.id"
+                class="comment-item"
+                :class="{ 'focused-comment': comment.id === focusedCommentId }"
+                :tabindex="comment.id === focusedCommentId ? -1 : undefined"
+              >
                 <img :src="comment.avatar || avatarFallback(comment.nickname)" alt="" />
                 <div class="comment-content">
                   <header><strong>{{ comment.nickname }}</strong><time>{{ relativeTime(comment.createTime) }}</time></header>
@@ -380,7 +394,14 @@ onBeforeUnmount(() => { danmuConnection?.dispose(); hls?.destroy() })
                     <button class="comment-action" @click="startReply(comment, comment)"><MessageCircle :size="13" />回复</button>
                   </div>
                   <div v-if="comment.replies?.length" class="reply-list">
-                    <div v-for="reply in comment.replies" :key="reply.id" class="reply-item">
+                    <div
+                      v-for="reply in comment.replies"
+                      :id="`comment-${reply.id}`"
+                      :key="reply.id"
+                      class="reply-item"
+                      :class="{ 'focused-comment': reply.id === focusedCommentId }"
+                      :tabindex="reply.id === focusedCommentId ? -1 : undefined"
+                    >
                       <p><strong>{{ reply.nickname }}</strong><template v-if="reply.replyToNickname"> 回复 <b>@{{ reply.replyToNickname }}</b></template>：{{ reply.content }}</p>
                       <div class="comment-actions">
                         <button class="comment-action" :class="{ active: commentIsLiked(reply.id) }" :disabled="actionLoading === commentLikeAction(reply.id)" @click="toggleCommentLike(reply.id)">
@@ -422,6 +443,7 @@ onBeforeUnmount(() => { danmuConnection?.dispose(); hls?.destroy() })
 </template>
 
 <style scoped>
+.focused-comment { outline: 2px solid var(--pink); outline-offset: 4px; border-radius: 5px; }
 .report-form { display: flex; align-items: center; gap: 10px; padding: 12px; border-bottom: 1px solid var(--line); background: #fff8fa; }.report-form strong { font-size: 12px; }.report-form select,.report-form input { min-height: 34px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }.report-form input { flex: 1; }.report-form p { display: flex; align-items: center; gap: 6px; margin: 0; color: #18845f; font-size: 12px; }
 .video-page { padding-top: 30px; }.video-layout { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 28px; }.title-block h1 { margin: 0 0 9px; font-size: 22px; line-height: 1.4; }.title-block p { display: flex; gap: 18px; margin: 0 0 16px; color: var(--muted); font-size: 12px; }.title-block p span { display: flex; align-items: center; gap: 5px; }
 .player-wrap { position: relative; aspect-ratio: 16/9; overflow: hidden; background: #101116; border-radius: 14px 14px 0 0; }.player-wrap video { width: 100%; height: 100%; }.danmu-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }.danmu-layer span { position: absolute; left: 100%; white-space: nowrap; font-weight: 600; text-shadow: 0 1px 3px #000; animation: fly 9s linear infinite; }@keyframes fly { to { transform: translateX(calc(-100vw - 100%)); } }

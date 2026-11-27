@@ -62,6 +62,28 @@ export interface FollowingFeed {
   nextCursor: FollowingFeedCursor | null
 }
 
+export type NotificationType = 'reply' | 'review'
+
+export interface NotificationCursor {
+  createdAt: string
+  id: number
+}
+
+export interface NotificationItem {
+  id: number
+  videoId: number
+  videoTitle: string
+  actorName?: string | null
+  body?: string | null
+  reviewStatus?: 1 | 2 | null
+  createdAt: string
+}
+
+export interface NotificationPage {
+  items: NotificationItem[]
+  nextCursor: NotificationCursor | null
+}
+
 export interface VideoAuthor { id: number; nickname: string; avatar: string }
 export interface VideoStats {
   viewCount: number

@@ -178,6 +178,83 @@ class UserApiIT {
                 .contains("api=\"user_register\"");
     }
 
+    @Test
+    void readsOnlyTheSignedInUsersVisibleRepliesAndReviewResults() {
+        String phone = "13800009998";
+        post("/api/user/code", Map.of("phone", phone));
+        String code = redisTemplate.opsForValue().get(UserRedisConstant.LOGIN_CODE_PREFIX + phone);
+        JsonNode register = post("/api/user/register", Map.of(
+                "phone", phone, "code", code, "username", "notification_reader",
+                "password", PASSWORD, "terminal", "notification-test"));
+        long userId = register.at("/data/user/id").asLong();
+        assertThat(userId).isPositive();
+        HttpHeaders headers = jsonHeaders();
+        headers.set("satoken", register.at("/data/token").asText());
+        seedNotifications(userId);
+
+        assertThat(getNotifications("?type=reply", jsonHeaders()).getStatusCode().value()).isEqualTo(401);
+        var firstResponse = getNotifications("?type=reply&size=1", headers);
+        assertThat(firstResponse.getHeaders().getCacheControl()).isEqualTo("no-store");
+        assertThat(firstResponse.getBody()).isNotNull();
+        JsonNode first = firstResponse.getBody().path("data");
+        assertThat(first.at("/items/0/id").asLong()).isEqualTo(7203);
+        assertThat(first.at("/items/0/actorName").asText()).isEqualTo("回复者");
+        var next = getNotifications("?type=reply&beforeTime=2026-11-25T10:00:00&beforeId=7203", headers);
+        assertThat(next.getBody()).isNotNull();
+        assertThat(next.getBody().at("/data/items").size()).isEqualTo(1);
+        assertThat(next.getBody().at("/data/items/0/id").asLong()).isEqualTo(7202);
+
+        var reviews = getNotifications("?type=review&userId=7010", headers);
+        assertThat(reviews.getBody()).isNotNull();
+        assertThat(reviews.getBody().at("/data/items").size()).isEqualTo(1);
+        assertThat(reviews.getBody().at("/data/items/0/videoId").asLong()).isEqualTo(7102);
+        assertThat(reviews.getBody().at("/data/items/0/reviewStatus").asInt()).isEqualTo(2);
+
+        jdbcTemplate.update("update video set status = 3 where id = 7101");
+        var offline = getNotifications("?type=reply", headers);
+        assertThat(offline.getBody()).isNotNull();
+        assertThat(offline.getBody().at("/data/items").size()).isZero();
+    }
+
+    private void seedNotifications(long userId) {
+        jdbcTemplate.update("""
+                insert into sys_user (id, username, nickname, phone, deleted) values
+                (7010, 'notification_actor', '回复者', '13800009997', 0),
+                (7011, 'deleted_thread_author', '已删除的评论作者', '13800009996', 1)
+                """);
+        jdbcTemplate.update("""
+                insert into video (id, user_id, title, file_md5, status) values
+                (7101, 7010, '公开视频', 'public-demo', 1),
+                (7102, ?, '本人投稿', 'own-demo', 2),
+                (7103, 7010, '他人投稿', 'other-demo', 2)
+                """, userId);
+        jdbcTemplate.update("""
+                insert into comment (id, video_id, user_id, parent_id, reply_to_id, content, status, create_time) values
+                (7201, 7101, ?, 0, 0, '原评论', 0, '2026-11-25 09:00:00'),
+                (7202, 7101, 7010, 7201, 0, '回复顶层评论', 0, '2026-11-25 10:00:00'),
+                (7203, 7101, 7010, 7201, ?, '直接回复', 0, '2026-11-25 10:00:00'),
+                (7204, 7101, 7010, 7201, ?, '被屏蔽', 1, '2026-11-25 11:00:00'),
+                (7205, 7101, ?, 7201, ?, '回复自己', 0, '2026-11-25 11:00:00'),
+                (7206, 7101, 7010, 0, 0, '未参与的线程', 0, '2026-11-25 09:00:00'),
+                (7207, 7101, 7010, 7206, ?, '指向未参与用户', 0, '2026-11-25 11:00:00'),
+                (7208, 7101, 7011, 0, 0, '不可见的根评论', 0, '2026-11-25 09:00:00'),
+                (7209, 7101, ?, 7208, 7011, '曾参与不可见评论', 0, '2026-11-25 10:00:00'),
+                (7210, 7101, 7010, 7208, ?, '回复不可见评论中的用户', 0, '2026-11-25 11:00:00')
+                """, userId, userId, userId, userId, userId, userId, userId, userId);
+        jdbcTemplate.update("""
+                insert into content_audit_log
+                    (target_type, target_id, action, operator_id, previous_status, current_status, remark)
+                values ('VIDEO', 7102, 'REJECT', 7010, 0, 2, '请补充说明'),
+                       ('VIDEO', 7103, 'REJECT', 7010, 0, 2, '只对他人可见'),
+                       ('VIDEO', 7102, 'OFFLINE', 7010, 1, 3, '下架记录')
+                """);
+    }
+
+    private ResponseEntity<JsonNode> getNotifications(String query, HttpHeaders headers) {
+        return restTemplate.exchange("/api/user/notifications" + query, HttpMethod.GET,
+                new HttpEntity<>(headers), JsonNode.class);
+    }
+
     private JsonNode post(String path, Map<String, String> body) {
         return postResponse(path, body).getBody();
     }
