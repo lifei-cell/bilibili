@@ -61,6 +61,8 @@ async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draft
   let chunkCount = 0
   let analyticsRebuildCount = 0
   let transcodeCount = 0
+  let followingHeadCount = 0
+  let followingTailCount = 0
   const submissions: unknown[] = []
   const collectionRows = [0, 31].map((folderId, index) => ({
     id: index + 1, videoId: 77, folderId, title: '测试作品', coverUrl: null, duration: 2,
@@ -118,7 +120,28 @@ async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draft
     if (path === '/api/follow/status/11') return fulfill({ isFollowing: false })
     if (path === '/api/danmu/ws-ticket/77') return fulfill({ ticket: 'ws-ticket', expiresIn: 60 })
     if (path === '/api/danmu/send') return fulfill({ danmuId: 99 })
-    if (path === '/api/video/list' || path === '/api/video/user/11') return fulfill([])
+    if (path === '/api/video/list' || path === '/api/video/user/11' || path === '/api/search/hot') return fulfill([])
+    if (path === '/api/video/following') {
+      const params = new URL(request.url()).searchParams
+      expect(params.has('userId')).toBe(false)
+      const video = {
+        id: 77, title: '关注作者的新投稿', authorName: '作者甲', coverUrl: '', duration: 2,
+        viewCount: 12, danmuCount: 1, publishedAt: '2026-11-27T11:00:00',
+      }
+      if (params.has('beforeId')) {
+        expect(params.get('beforeId')).toBe('77')
+        expect(params.get('beforeTime')).toBe(video.publishedAt)
+        followingTailCount += 1
+        if (followingTailCount === 1) {
+          return route.fulfill({ status: 503, json: { success: false, errorMsg: '动态暂时无法加载', data: null } })
+        }
+        return fulfill({ items: [{ ...video, id: 76, title: '关注作者的早期投稿' }], nextCursor: null })
+      }
+      followingHeadCount += 1
+      return fulfill(followingHeadCount === 1
+        ? { items: [video], nextCursor: { publishedAt: video.publishedAt, videoId: video.id } }
+        : { items: [], nextCursor: null })
+    }
     if (path === '/api/collection/folders') {
       return fulfill([
         { id: 0, name: '默认收藏夹', videoCount: collectionRows.filter(row => row.folderId === 0).length },
@@ -335,6 +358,35 @@ test('my collections filters folders and removes only the selected collection', 
   await folder.selectOption({ label: '默认收藏夹' })
   await expect(videos).toHaveCount(1)
   await expect(videos).toHaveAttribute('href', '/video/77')
+})
+
+test('following feed requires login and keeps the first page while retrying its cursor', async ({ page }) => {
+  await mockGateway(page)
+  await page.goto('/')
+  await page.getByRole('link', { name: '关注动态' }).click()
+  await expect(page).toHaveURL(/\/auth\?redirect=/)
+  await page.getByPlaceholder('请输入用户名').fill('creator')
+  await page.getByPlaceholder('至少 8 位字符').fill('Password123')
+  await page.locator('.submit-button').click()
+  await expect(page).toHaveURL(/\/following$/)
+
+  const titles = page.locator('.video-card h3')
+  await expect(titles).toHaveText(['关注作者的新投稿'])
+  await expect(page.locator('.video-card').first()).toHaveAttribute('href', '/video/77')
+  await page.getByRole('button', { name: '加载更多' }).click()
+  await expect(page.getByRole('alert')).toHaveText('动态暂时无法加载')
+  await expect(titles).toHaveText(['关注作者的新投稿'])
+  await page.getByRole('button', { name: '加载更多' }).click()
+  await expect(titles).toHaveText(['关注作者的新投稿', '关注作者的早期投稿'])
+  await expect(page.getByRole('button', { name: '加载更多' })).toHaveCount(0)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('link', { name: 'BiliCloud 首页' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await page.getByRole('button', { name: '导航菜单' }).click()
+  await page.getByRole('link', { name: '关注动态' }).click()
+  await expect(page.getByText('还没有关注动态')).toBeVisible()
+  await expect(page.getByRole('link', { name: '去发现视频' })).toBeVisible()
 })
 
 test('creator analytics shows own trend and rebuilds without a selectable identity', async ({ page }) => {

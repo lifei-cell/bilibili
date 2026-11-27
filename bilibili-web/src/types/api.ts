@@ -52,6 +52,16 @@ export interface VideoListItem {
   createTime: string
 }
 
+export interface FollowingFeedCursor {
+  publishedAt: string
+  videoId: number
+}
+
+export interface FollowingFeed {
+  items: (Omit<VideoListItem, 'createTime'> & { publishedAt: string })[]
+  nextCursor: FollowingFeedCursor | null
+}
+
 export interface VideoAuthor { id: number; nickname: string; avatar: string }
 export interface VideoStats {
   viewCount: number

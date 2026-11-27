@@ -9,6 +9,7 @@ const router = createRouter({
     { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue') },
     { path: '/video/:id', name: 'video', component: () => import('@/views/VideoView.vue') },
     { path: '/auth', name: 'auth', component: () => import('@/views/AuthView.vue') },
+    { path: '/following', name: 'following', component: () => import('@/views/FollowingFeedView.vue'), meta: { auth: true } },
     { path: '/history', name: 'history', component: () => import('@/views/WatchHistoryView.vue'), meta: { auth: true } },
     { path: '/collections', name: 'collections', component: () => import('@/views/CollectionsView.vue'), meta: { auth: true } },
     { path: '/upload', name: 'upload', component: () => import('@/views/UploadView.vue'), meta: { auth: true } },

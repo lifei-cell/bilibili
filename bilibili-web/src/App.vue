@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bell, Clock3, Menu, Search, Upload, X } from 'lucide-vue-next'
+import { Bell, Clock3, Menu, Search, Upload, UsersRound, X } from 'lucide-vue-next'
 import { categoryApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { avatarFallback, categories, replaceCategories } from '@/utils/format'
@@ -47,6 +47,7 @@ onMounted(async () => {
       </form>
 
       <div class="header-actions">
+        <RouterLink class="following-entry" to="/following" aria-label="关注动态"><UsersRound :size="18" aria-hidden="true" />关注</RouterLink>
         <template v-if="auth.isLoggedIn">
           <RouterLink v-if="auth.user?.role === 'admin'" class="icon-button admin-entry" to="/admin">治理后台</RouterLink>
           <RouterLink class="icon-button creator-entry" to="/creator/analytics">数据中心</RouterLink>
@@ -63,6 +64,7 @@ onMounted(async () => {
     </div>
     <div v-if="mobileOpen" class="mobile-menu">
       <RouterLink to="/" @click="mobileOpen = false">首页</RouterLink>
+      <RouterLink to="/following" @click="mobileOpen = false">关注动态</RouterLink>
       <RouterLink v-if="auth.isLoggedIn" to="/history" @click="mobileOpen = false">观看历史</RouterLink>
       <RouterLink v-for="item in categories.slice(0, 6)" :key="item.id" :to="{ name: 'search', query: { categoryId: item.id } }" @click="mobileOpen = false">{{ item.name }}</RouterLink>
     </div>

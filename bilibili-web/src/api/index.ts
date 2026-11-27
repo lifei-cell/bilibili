@@ -1,6 +1,6 @@
 import { apiRequest } from './http'
 import type {
-  CollectionFolder, CollectionItem, CommentItem, CurrentUser, DanmuItem, LoginResult, SearchVideo,
+  CollectionFolder, CollectionItem, CommentItem, CurrentUser, DanmuItem, FollowingFeed, FollowingFeedCursor, LoginResult, SearchVideo,
   AdminVideo, ContentReport, DirectUploadInit, GovernancePage, UploadCheck, UploadMerge, UploadTranscodeTask,
   CreatorAnalytics, UserProfile, VideoCategory, VideoDetail, VideoListItem, VideoPlay,
   CreatorSubmission, SubmissionStatus, VideoResubmission,
@@ -25,6 +25,11 @@ export const videoApi = {
     apiRequest<VideoListItem[]>({ method: 'GET', url: '/video/list', params }),
   userList: (userId: number, params: { page?: number; size?: number; sort?: string }) =>
     apiRequest<VideoListItem[]>({ method: 'GET', url: `/video/user/${userId}`, params }),
+  following: (size: number, cursor?: FollowingFeedCursor, signal?: AbortSignal) =>
+    apiRequest<FollowingFeed>({
+      method: 'GET', url: '/video/following',
+      params: { size, beforeTime: cursor?.publishedAt, beforeId: cursor?.videoId }, signal,
+    }),
   detail: (videoId: number) => apiRequest<VideoDetail>({ method: 'GET', url: `/video/${videoId}` }),
   play: (videoId: number) => apiRequest<VideoPlay>({ method: 'GET', url: `/video/${videoId}/play` }),
   publish: (data: Record<string, unknown>) => apiRequest<{ videoId: number; status: number }>({ method: 'POST', url: '/video/publish', data }),
