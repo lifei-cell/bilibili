@@ -3,10 +3,12 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import { userApi } from '@/api'
 import EmptyState from '@/components/EmptyState.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useNotificationStore } from '@/stores/notifications'
 import type { NotificationCursor, NotificationItem, NotificationType } from '@/types/api'
 import { relativeTime } from '@/utils/format'
 
 const auth = useAuthStore()
+const notifications = useNotificationStore()
 const type = ref<NotificationType>('reply')
 const labels = { reply: '评论回复', review: '投稿审核' } as const
 const items = ref<NotificationItem[]>([])
@@ -41,6 +43,10 @@ function destination(item: NotificationItem) {
   return type.value === 'reply'
     ? { name: 'video', params: { id: item.videoId }, query: { comment: item.id } }
     : { name: 'creator-submissions', query: { video: item.videoId } }
+}
+
+async function markOpened(item: NotificationItem) {
+  if (!item.read && await notifications.markRead(type.value, item.id)) item.read = true
 }
 
 watch([type, () => auth.user?.id], ([, userId]) => {
@@ -80,14 +86,19 @@ onBeforeUnmount(() => request?.abort())
         {{ error }} <button v-if="!items.length" type="button" class="soft-button" @click="load()">重试</button>
       </div>
       <div v-if="items.length" class="library-list">
-        <article v-for="item in items" :key="item.id" class="message-item">
+        <article v-for="item in items" :key="item.id" class="message-item" :class="{ 'message-item--unread': !item.read }">
           <div>
-            <h2>{{ type === 'reply' ? `${item.actorName} 回复了你` : item.reviewStatus === 1 ? '投稿审核通过' : '投稿审核未通过' }}</h2>
+            <h2>
+              {{ type === 'reply' ? `${item.actorName} 回复了你` : item.reviewStatus === 1 ? '投稿审核通过' : '投稿审核未通过' }}
+              <span v-if="!item.read" class="message-unread">未读</span>
+            </h2>
             <time :datetime="item.createdAt">{{ relativeTime(item.createdAt) }}</time>
           </div>
           <p class="message-video">{{ item.videoTitle }}</p>
           <p v-if="item.body" class="message-body">{{ item.body }}</p>
-          <RouterLink class="ghost-button" :to="destination(item)">{{ type === 'reply' ? '查看回复' : '查看投稿' }}</RouterLink>
+          <RouterLink class="ghost-button" :to="destination(item)" @click="markOpened(item)" @auxclick.middle="markOpened(item)">
+            {{ type === 'reply' ? '查看回复' : '查看投稿' }}
+          </RouterLink>
         </article>
       </div>
       <EmptyState v-else-if="!loading && !error" :title="`还没有${labels[type]}消息`" />
@@ -104,6 +115,8 @@ onBeforeUnmount(() => request?.abort())
 .messages-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
 .messages-tabs [aria-pressed=true] { color: var(--pink); background: var(--pink-soft); }
 .message-item { padding: 16px; background: white; border: 1px solid var(--line); border-radius: 12px; }
+.message-item--unread { border-inline-start: 3px solid var(--pink); }
+.message-unread { margin-inline-start: 5px; color: #bd2e4a; font-size: 12px; font-weight: 600; }
 .message-item > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .message-item h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
 .message-item time { color: var(--muted); font-size: 12px; white-space: nowrap; }

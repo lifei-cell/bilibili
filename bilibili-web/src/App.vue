@@ -1,17 +1,23 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Bell, Clock3, Menu, Search, Upload, UsersRound, X } from 'lucide-vue-next'
 import { categoryApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
+import { useNotificationStore } from '@/stores/notifications'
 import { avatarFallback, categories, replaceCategories } from '@/utils/format'
 
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
+const notifications = useNotificationStore()
 const keyword = ref('')
 const mobileOpen = ref(false)
 const isImmersive = computed(() => route.name === 'auth')
+const notificationLabel = computed(() => notifications.unreadCount
+  ? `站内消息，${notifications.unreadCount} 条未读`
+  : '站内消息')
+const unreadBadge = computed(() => notifications.unreadCount > 99 ? '99+' : notifications.unreadCount)
 
 function submitSearch() {
   const value = keyword.value.trim()
@@ -19,12 +25,18 @@ function submitSearch() {
 }
 
 onMounted(async () => {
+  window.addEventListener('focus', notifications.refreshUnread)
   await auth.hydrate()
   try {
     replaceCategories((await categoryApi.list()).data || [])
   } catch {
     // Keep the built-in list while the backend is unavailable.
   }
+})
+
+onBeforeUnmount(() => window.removeEventListener('focus', notifications.refreshUnread))
+watch(() => route.name, (name) => {
+  if (name === 'notifications') void notifications.refreshUnread()
 })
 </script>
 
@@ -54,7 +66,10 @@ onMounted(async () => {
           <RouterLink class="avatar-link" :to="`/space/${auth.user?.id}`">
             <img :src="auth.user?.avatar || avatarFallback(auth.user?.nickname || auth.user?.username)" alt="头像" />
           </RouterLink>
-          <RouterLink class="icon-button notifications-entry" to="/notifications" title="站内消息" aria-label="站内消息"><Bell :size="20" aria-hidden="true" /></RouterLink>
+          <RouterLink class="icon-button notifications-entry" to="/notifications" title="站内消息" :aria-label="notificationLabel">
+            <Bell :size="20" aria-hidden="true" />
+            <span v-if="unreadBadge" class="unread-badge" aria-hidden="true">{{ unreadBadge }}</span>
+          </RouterLink>
           <RouterLink class="icon-button" to="/history" aria-label="观看历史" title="观看历史"><Clock3 :size="20" /></RouterLink>
         </template>
         <RouterLink v-else class="login-button" to="/auth">登录</RouterLink>
@@ -65,7 +80,9 @@ onMounted(async () => {
     <div v-if="mobileOpen" class="mobile-menu">
       <RouterLink to="/" @click="mobileOpen = false">首页</RouterLink>
       <RouterLink to="/following" @click="mobileOpen = false">关注动态</RouterLink>
-      <RouterLink v-if="auth.isLoggedIn" to="/notifications" @click="mobileOpen = false">站内消息</RouterLink>
+      <RouterLink v-if="auth.isLoggedIn" class="mobile-notifications" to="/notifications" :aria-label="notificationLabel" @click="mobileOpen = false">
+        站内消息 <span v-if="unreadBadge" class="unread-badge" aria-hidden="true">{{ unreadBadge }}</span>
+      </RouterLink>
       <RouterLink v-if="auth.isLoggedIn" to="/history" @click="mobileOpen = false">观看历史</RouterLink>
       <RouterLink v-for="item in categories.slice(0, 6)" :key="item.id" :to="{ name: 'search', query: { categoryId: item.id } }" @click="mobileOpen = false">{{ item.name }}</RouterLink>
     </div>

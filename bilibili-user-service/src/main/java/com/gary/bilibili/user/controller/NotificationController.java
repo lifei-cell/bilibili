@@ -11,6 +11,8 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,5 +37,18 @@ public class NotificationController {
             @RequestParam(required = false) @Min(1) Long beforeId) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(Result.ok(service.list(type, size, beforeTime, beforeId)));
+    }
+
+    @GetMapping("/unread-count")
+    public ResponseEntity<Result<Long>> countUnread() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(Result.ok(service.countUnread()));
+    }
+
+    @PutMapping("/{type}/{sourceId}/read")
+    public Result<Void> markRead(@PathVariable @Pattern(regexp = "reply|review") String type,
+                                 @PathVariable @Min(1) long sourceId) {
+        service.markRead(type, sourceId);
+        return Result.ok();
     }
 }

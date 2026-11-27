@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gary.bilibili.user.mapper.NotificationMapper">
+    <sql id="replyThreads">
+        with my_threads as (
+            select case when parent_id = 0 then id else parent_id end as thread_id,
+                   min(id) as first_comment_id
+            from comment
+            where user_id = #{userId} and status = 0 and deleted = 0
+            group by case when parent_id = 0 then id else parent_id end
+        )
+    </sql>
+
+    <sql id="replySource">
+        from my_threads t
+        join comment p on p.id = t.thread_id and p.parent_id = 0 and p.status = 0 and p.deleted = 0
+        join sys_user parent_author on parent_author.id = p.user_id and parent_author.deleted = 0
+        join comment r on r.parent_id = p.id and r.video_id = p.video_id and r.status = 0 and r.deleted = 0
+        join video v on v.id = r.video_id and v.status = 1 and v.deleted = 0
+        join sys_user u on u.id = r.user_id and u.status = 0 and u.deleted = 0
+        where r.user_id != #{userId}
+          and ((r.reply_to_id = #{userId} and t.first_comment_id &lt; r.id)
+               or (r.reply_to_id = 0 and p.user_id = #{userId}))
+    </sql>
+
+    <sql id="reviewSource">
+        from video v
+        join content_audit_log a on a.target_type = 'VIDEO' and a.target_id = v.id
+        where v.user_id = #{userId} and v.deleted = 0
+          and a.action in ('APPROVE', 'REJECT') and a.current_status in (1, 2)
+    </sql>
+
+    <sql id="replyReceipt">
+        (select 1 from user_notification_read
+         where user_id = #{userId} and notification_type = 'reply' and source_id = r.id)
+    </sql>
+
+    <sql id="reviewReceipt">
+        (select 1 from user_notification_read
+         where user_id = #{userId} and notification_type = 'review' and source_id = a.id)
+    </sql>
+
+    <select id="selectReplies" resultType="com.gary.bilibili.user.vo.NotificationItemVO">
+        <include refid="replyThreads"/>
+        select r.id, r.video_id, v.title as video_title, u.nickname as actor_name,
+               left(r.content, 200) as body, r.create_time as created_at,
+               exists <include refid="replyReceipt"/> as `read`
+        <include refid="replySource"/>
+        <if test="beforeTime != null">
+            and (r.create_time &lt; #{beforeTime}
+                 or (r.create_time = #{beforeTime} and r.id &lt; #{beforeId}))
+        </if>
+        order by r.create_time desc, r.id desc
+        limit #{limit}
+    </select>
+
+    <select id="selectReviews" resultType="com.gary.bilibili.user.vo.NotificationItemVO">
+        select a.id, v.id as video_id, v.title as video_title, a.remark as body,
+               a.current_status as review_status, a.create_time as created_at,
+               exists <include refid="reviewReceipt"/> as `read`
+        <include refid="reviewSource"/>
+        <if test="beforeTime != null">
+            and (a.create_time &lt; #{beforeTime}
+                 or (a.create_time = #{beforeTime} and a.id &lt; #{beforeId}))
+        </if>
+        order by a.create_time desc, a.id desc
+        limit #{limit}
+    </select>
+
+    <select id="countUnread" resultType="long">
+        <include refid="replyThreads"/>
+        select (select count(*) <include refid="replySource"/> and not exists <include refid="replyReceipt"/>)
+             + (select count(*) <include refid="reviewSource"/> and not exists <include refid="reviewReceipt"/>)
+    </select>
+
+    <insert id="markReplyRead">
+        insert into user_notification_read (user_id, notification_type, source_id)
+        <include refid="replyThreads"/>
+        select #{userId}, 'reply', r.id
+        <include refid="replySource"/>
+        and r.id = #{sourceId}
+        on duplicate key update source_id = user_notification_read.source_id
+    </insert>
+
+    <insert id="markReviewRead">
+        insert into user_notification_read (user_id, notification_type, source_id)
+        select #{userId}, 'review', a.id
+        <include refid="reviewSource"/>
+        and a.id = #{sourceId}
+        on duplicate key update source_id = user_notification_read.source_id
+    </insert>
+</mapper>

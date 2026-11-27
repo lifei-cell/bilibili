@@ -73,7 +73,7 @@ class UserApiIT {
     void shouldMigrateRegisterLoginAndReadCurrentUserThroughHttpApi() {
         Integer migrationCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Integer.class);
-        assertThat(migrationCount).isEqualTo(12);
+        assertThat(migrationCount).isEqualTo(13);
 
         HttpHeaders operationsHeaders = jsonHeaders();
         operationsHeaders.set("X-Admin-Token", "change-me-in-production");
@@ -193,12 +193,16 @@ class UserApiIT {
         seedNotifications(userId);
 
         assertThat(getNotifications("?type=reply", jsonHeaders()).getStatusCode().value()).isEqualTo(401);
+        assertThat(getNotifications("/unread-count", jsonHeaders()).getStatusCode().value()).isEqualTo(401);
+        assertThat(markNotificationRead("reply", 7203, jsonHeaders()).getStatusCode().value()).isEqualTo(401);
+        assertUnreadCount(headers, 3);
         var firstResponse = getNotifications("?type=reply&size=1", headers);
         assertThat(firstResponse.getHeaders().getCacheControl()).isEqualTo("no-store");
         assertThat(firstResponse.getBody()).isNotNull();
         JsonNode first = firstResponse.getBody().path("data");
         assertThat(first.at("/items/0/id").asLong()).isEqualTo(7203);
         assertThat(first.at("/items/0/actorName").asText()).isEqualTo("回复者");
+        assertThat(first.at("/items/0/read").asBoolean(true)).isFalse();
         var next = getNotifications("?type=reply&beforeTime=2026-11-25T10:00:00&beforeId=7203", headers);
         assertThat(next.getBody()).isNotNull();
         assertThat(next.getBody().at("/data/items").size()).isEqualTo(1);
@@ -210,10 +214,27 @@ class UserApiIT {
         assertThat(reviews.getBody().at("/data/items/0/videoId").asLong()).isEqualTo(7102);
         assertThat(reviews.getBody().at("/data/items/0/reviewStatus").asInt()).isEqualTo(2);
 
+        assertThat(markNotificationRead("reply", 7203, headers).getBody().path("success").asBoolean()).isTrue();
+        assertThat(markNotificationRead("reply", 7203, headers).getBody().path("success").asBoolean()).isTrue();
+        assertThat(markNotificationRead("review", 7203, headers).getBody().path("success").asBoolean()).isTrue();
+        assertThat(markNotificationRead("reply", 7204, headers).getBody().path("success").asBoolean()).isTrue();
+        assertThat(markNotificationRead("review", 7204, headers).getBody().path("success").asBoolean()).isTrue();
+        assertThat(markNotificationRead("review", 7205, headers).getBody().path("success").asBoolean()).isTrue();
+        assertThat(markNotificationRead("other", 7203, headers).getBody().path("success").asBoolean()).isFalse();
+        assertThat(jdbcTemplate.queryForList("""
+                select notification_type from user_notification_read where user_id = ? order by notification_type
+                """, String.class, userId)).containsExactly("reply", "review");
+        assertUnreadCount(headers, 1);
+        JsonNode readReplies = getNotifications("?type=reply", headers).getBody().at("/data/items");
+        assertThat(readReplies.at("/0/read").asBoolean()).isTrue();
+        assertThat(readReplies.at("/1/read").asBoolean(true)).isFalse();
+        assertThat(getNotifications("?type=review", headers).getBody().at("/data/items/0/read").asBoolean()).isTrue();
+
         jdbcTemplate.update("update video set status = 3 where id = 7101");
         var offline = getNotifications("?type=reply", headers);
         assertThat(offline.getBody()).isNotNull();
         assertThat(offline.getBody().at("/data/items").size()).isZero();
+        assertUnreadCount(headers, 0);
     }
 
     private void seedNotifications(long userId) {
@@ -243,16 +264,28 @@ class UserApiIT {
                 """, userId, userId, userId, userId, userId, userId, userId, userId);
         jdbcTemplate.update("""
                 insert into content_audit_log
-                    (target_type, target_id, action, operator_id, previous_status, current_status, remark)
-                values ('VIDEO', 7102, 'REJECT', 7010, 0, 2, '请补充说明'),
-                       ('VIDEO', 7103, 'REJECT', 7010, 0, 2, '只对他人可见'),
-                       ('VIDEO', 7102, 'OFFLINE', 7010, 1, 3, '下架记录')
+                    (id, target_type, target_id, action, operator_id, previous_status, current_status, remark)
+                values (7203, 'VIDEO', 7102, 'REJECT', 7010, 0, 2, '请补充说明'),
+                       (7204, 'VIDEO', 7103, 'REJECT', 7010, 0, 2, '只对他人可见'),
+                       (7205, 'VIDEO', 7102, 'OFFLINE', 7010, 1, 3, '下架记录')
                 """);
     }
 
     private ResponseEntity<JsonNode> getNotifications(String query, HttpHeaders headers) {
         return restTemplate.exchange("/api/user/notifications" + query, HttpMethod.GET,
                 new HttpEntity<>(headers), JsonNode.class);
+    }
+
+    private ResponseEntity<JsonNode> markNotificationRead(String type, long id, HttpHeaders headers) {
+        return restTemplate.exchange("/api/user/notifications/{type}/{id}/read", HttpMethod.PUT,
+                new HttpEntity<>(headers), JsonNode.class, type, id);
+    }
+
+    private void assertUnreadCount(HttpHeaders headers, long count) {
+        var response = getNotifications("/unread-count", headers);
+        assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().path("data").asLong(-1)).isEqualTo(count);
     }
 
     private JsonNode post(String path, Map<String, String> body) {

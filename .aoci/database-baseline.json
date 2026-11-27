@@ -17,7 +17,7 @@
         "lower_case_table_names": 0
       },
       "evidence_version": "database-evidence/v1",
-      "source_snapshot_sha256": "0e09ee686aa5d3d2f83a53df2f9ad4ba3d40172545dccea9161bb92c30656a6d",
+      "source_snapshot_sha256": "dbd2a207a9404595ff5c01e94fe7bac2a54c70ad9843bfd0e881e82d4b11385e",
       "tables": [
         {
           "object_ref": "database://bilibili-mysql/bilibili/collection",
@@ -302,6 +302,19 @@
             "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
             "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
             "indexes": "8286a9bc77ea547e39bdb9cb0d2d90e8827ec0b2b6d81b373b3d87a115e9c477",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://bilibili-mysql/bilibili/user_notification_read",
+          "table_evidence_sha256": "747c896366588f8303e2a61cc46c99f8b5f9393c6cef06e7d05af422a72bcb34",
+          "component_hashes": {
+            "columns": "8b419f42be53cea4db869cf0f491faabf62103ebdf7c5164e7061897391d340a",
+            "primary_key": "82fac4b3714c64b9a614012f5edc17427e81a1f84d08e23e9a4fa4259d71c751",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "cd82698b6870e0b4246e2c781f56f24666de3cfec754d90d76e1604516d4ee13",
             "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
           }
         },

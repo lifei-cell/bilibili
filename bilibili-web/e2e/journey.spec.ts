@@ -63,6 +63,7 @@ async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draft
   let transcodeCount = 0
   let followingHeadCount = 0
   let followingTailCount = 0
+  const readNotifications = new Set<string>()
   const submissions: unknown[] = []
   const collectionRows = [0, 31].map((folderId, index) => ({
     id: index + 1, videoId: 77, folderId, title: '测试作品', coverUrl: null, duration: 2,
@@ -126,12 +127,19 @@ async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draft
     if (path === '/api/danmu/ws-ticket/77') return fulfill({ ticket: 'ws-ticket', expiresIn: 60 })
     if (path === '/api/danmu/send') return fulfill({ danmuId: 99 })
     if (path === '/api/video/list' || path === '/api/video/user/11' || path === '/api/search/hot') return fulfill([])
+    if (path === '/api/user/notifications/unread-count') return fulfill(2 - readNotifications.size)
+    if (method === 'PUT' && /^\/api\/user\/notifications\/(reply\/500|review\/501)\/read$/.test(path)) {
+      readNotifications.add(path)
+      return fulfill(null)
+    }
     if (path === '/api/user/notifications') {
       const type = new URL(request.url()).searchParams.get('type')
       return fulfill({ nextCursor: null, items: type === 'reply' ? [{
         id: 500, videoId: 77, videoTitle: '测试作品', actorName: '小林', body: '这个讲解很清楚', createdAt: '2026-11-27T11:00:00',
+        read: readNotifications.has('/api/user/notifications/reply/500/read'),
       }] : [{
         id: 501, videoId: 45, videoTitle: '需补充资料的作品', reviewStatus: 2, body: '请补充作品来源', createdAt: '2026-11-27T12:00:00',
+        read: readNotifications.has('/api/user/notifications/review/501/read'),
       }] })
     }
     if (path === '/api/creator/submissions/45') return fulfill({
@@ -407,10 +415,12 @@ test('following feed requires login and keeps the first page while retrying its 
   await expect(page.getByRole('link', { name: '去发现视频' })).toBeVisible()
 })
 
-test('notifications open a reply outside the first comment page and the matching submission', async ({ page }) => {
+test('opening notifications clears unread badges and focuses the matching reply and submission', async ({ page }) => {
   await mockGateway(page)
   await login(page, '/notifications')
   await expect(page.getByRole('heading', { name: '小林 回复了你' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '站内消息，2 条未读' })).toBeVisible()
+  await expect(page.getByText('未读', { exact: true })).toBeVisible()
   await page.getByRole('link', { name: '查看回复' }).click()
   await expect(page).toHaveURL(/\/video\/77\?comment=500$/)
   const reply = page.locator('#comment-500')
@@ -418,13 +428,22 @@ test('notifications open a reply outside the first comment page and the matching
   await expect(reply).toHaveClass(/focused-comment/)
   await expect(reply).toBeFocused()
 
-  await page.getByRole('link', { name: '站内消息' }).click()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: '导航菜单' }).click()
+  await page.getByRole('link', { name: '站内消息，1 条未读' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '小林 回复了你' })).toBeVisible()
+  await expect(page.getByText('未读', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: '投稿审核' }).click()
   await expect(page.getByRole('heading', { name: '投稿审核未通过' })).toBeVisible()
+  await expect(page.getByText('未读', { exact: true })).toBeVisible()
   await page.getByRole('link', { name: '查看投稿' }).click()
   await expect(page).toHaveURL(/\/creator\/submissions\?video=45$/)
   await expect(page.getByRole('heading', { name: '需补充资料的作品' })).toBeVisible()
   await expect(page.getByRole('button', { name: '修改并重提' })).toBeVisible()
+  await page.getByRole('button', { name: '导航菜单' }).click()
+  await expect(page.getByRole('link', { name: '站内消息', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '导航菜单' }).click()
   await page.getByRole('link', { name: '查看全部投稿' }).click()
   await expect(page.getByRole('heading', { name: '没有符合条件的投稿' })).toBeVisible()
 })

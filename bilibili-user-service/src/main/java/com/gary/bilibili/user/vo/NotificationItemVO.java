@@ -13,4 +13,5 @@ public class NotificationItemVO {
     private String body;
     private Integer reviewStatus;
     private LocalDateTime createdAt;
+    private boolean read;
 }

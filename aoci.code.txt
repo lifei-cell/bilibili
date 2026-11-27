@@ -189,6 +189,7 @@ V7__adaptive_rendition_recovery.sql[PR5T]: F:扩展转码任务的高档位独�
 V8__creator_analytics.sql[PA5T]: F:创建播放事件明细、作者视频日汇总及脏日期队列 | R:- | A:video_view_event,creator_video_daily_stats,creator_analytics_dirty_day | S:播放事件以request_id唯一去重，重算队列粒度为作者和日期
 V9__inbox_lease_fencing.sql[PR4T]: F:为 Inbox 行增加所有权代数和令牌列 | R:- | A:claim_generation,claim_token | S:既有行的代数初始值为0，令牌可空
 V12__reconcile_video_interaction_stats.sql[PD6T]: F:补齐缺失的视频统计行并按MySQL互动事实重算三项计数 | R:database://bilibili-mysql/bilibili/video_stats,database://bilibili-mysql/bilibili/user_like,database://bilibili-mysql/bilibili/collection,database://bilibili-mysql/bilibili/comment | A:Flyway V12 | S:迁移需停旧社交写入和定时同步及举报处置。点赞限视频目标，评论限正常且未软删，不回放Redis旧增量
+V13__notification_read_receipts.sql[PD5T]: F:建立按账号、消息类型和来源身份保存已读状态的表 | R:database://bilibili-mysql/bilibili/user_notification_read | A:Flyway V13 | S:历史消息不补写回执，仍可见的历史消息初始为未读
 
 ===/<repository>/bilibili-danmu-service/===
 Dockerfile[OV3T]: F:以 Java 21 容器运行弹幕服务的打包产物 | R:- | A:JAR_FILE,8083 | S:-
@@ -436,7 +437,7 @@ UserRedisConstant.java[CI3T]: F:统一手机号登录验证码和用户资料 Re
 
 ===/<repository>/bilibili-user-service/src/main/java/com/gary/bilibili/user/controller/===
 UserController.java[EI7S]: F:提供验证码、注册、登录、刷新、退出及用户资料和密码 API | R:code:bilibili-user-service/src/main/java/com/gary/bilibili/user/config/AuthSessionProperties.java | A:/api/user,/login,/refresh,/logout,/me,/profile | S:刷新先消费旧Cookie再签发新Cookie，退出撤销并清除Cookie后退出访问会话
-NotificationController.java[EI5T]: F:提供当前账号的评论回复和投稿审核消息分页接口 | R:code:bilibili-user-service/src/main/java/com/gary/bilibili/user/service/NotificationService.java | A:/api/user/notifications,type,beforeTime,beforeId | S:类型限reply和review。单页最多50条，响应设no-store
+NotificationController.java[EI5T]: F:提供当前账号的站内消息分页、未读总数和单条标记已读接口 | R:code:bilibili-user-service/src/main/java/com/gary/bilibili/user/service/NotificationService.java | A:/api/user/notifications,/unread-count,/{type}/{sourceId}/read,beforeTime,beforeId | S:类型限reply和review，列表单页最多50条，列表与未读数响应禁止缓存
 
 ===/<repository>/bilibili-user-service/src/main/java/com/gary/bilibili/user/dto/===
 LoginDTO.java[EI3T]: F:承载手机号验证码或用户名密码登录所需字段及终端标识 | R:- | A:phone,code,username,password,terminal | S:终端默认web，密码上限64字符
@@ -456,13 +457,13 @@ GlobalExceptionHandler.java[EI3T]: F:统一用户 API 业务、会话和校验�
 ===/<repository>/bilibili-user-service/src/main/java/com/gary/bilibili/user/mapper/===
 SysUserAuthMapper.java[PI2T]: F:提供账号身份和认证凭据记录的 MyBatis CRUD | R:- | A:SysUserAuthMapper | S:-
 SysUserMapper.java[PD4T]: F:查询公开资料所需视频、粉丝、关注和关注关系计数 | R:- | A:SysUserMapper | S:视频统计排除未发布和软删记录
-NotificationMapper.java[PD6T]: F:从合规可见的评论回复和本人投稿审核轨迹投影站内消息 | R:database://bilibili-mysql/bilibili/comment,database://bilibili-mysql/bilibili/video,database://bilibili-mysql/bilibili/content_audit_log,database://bilibili-mysql/bilibili/sys_user | A:selectReplies,selectReviews | S:显式回复只通知此前参与可见评论串的用户，未指定接收者则通知根作者。排除自己回复，审核只取通过或驳回动作
+NotificationMapper.java[PD5T]: F:声明站内消息分页、未读总数和单条已读写入的 MyBatis 契约 | R:code:bilibili-user-service/src/main/resources/com/gary/bilibili/user/mapper/NotificationMapper.xml | A:selectReplies,selectReviews,countUnread,markReplyRead,markReviewRead | S:-
 
 ===/<repository>/bilibili-user-service/src/main/java/com/gary/bilibili/user/service/===
 RefreshCookieService.java[II5T]: F:读取、签发及清除浏览器刷新 Cookie | R:code:bilibili-user-service/src/main/java/com/gary/bilibili/user/config/AuthSessionProperties.java | A:read,write,clear,Set-Cookie | S:固定HttpOnly，清除复用同路径属性并设零有效期
 RefreshSessionService.java[AI7S]: F:以 Redis 管理不透明刷新票据的签发、一次性消费和撤销 | R:code:bilibili-user-service/src/main/java/com/gary/bilibili/user/service/RefreshCookieService.java | A:issue,consume,revoke,revokeAll | S:只按票据摘要存储，消费原子取删，密码变更可走用户索引全量撤销
 UserService.java[AI3T]: F:定义用户认证、当前和公开资料、密码更新的应用服务接口 | R:- | A:UserService | S:-
-NotificationService.java[AB5T]: F:按消息类型为当前登录用户查询站内消息并计算下一页游标 | R:code:bilibili-user-service/src/main/java/com/gary/bilibili/user/mapper/NotificationMapper.java | A:list | S:用户ID只取登录会话。游标时间与ID必须成对，多取一行确定是否有续页
+NotificationService.java[AB5T]: F:为登录者编排站内消息列表、未读统计与标记已读 | R:code:bilibili-user-service/src/main/java/com/gary/bilibili/user/mapper/NotificationMapper.java | A:list,countUnread,markRead | S:账号ID只取会话。列表游标时间与ID成对，多取一行判断是否有续页
 
 ===/<repository>/bilibili-user-service/src/main/java/com/gary/bilibili/user/service/impl/===
 UserServiceImpl.java[AI7M]: F:编排验证码、注册、两种登录方式、访问会话和用户资料修改 | R:code:bilibili-user-service/src/main/java/com/gary/bilibili/user/service/RefreshSessionService.java | A:sendCode,register,login,refresh,updatePassword | S:验证码成功登录后删除，密码变更撤销所有刷新会话。刷新只为可用用户签发访问令牌
@@ -472,7 +473,7 @@ CurrentUserVO.java[EI3T]: F:返回本人账号、手机号、生日、头像和�
 LoginVO.java[EI4T]: F:返回访问令牌、有效秒数和登录后的用户摘要 | R:- | A:token,expiresIn,user | S:刷新票据经独立Cookie传递
 UserInfoVO.java[EI2T]: F:承载认证后使用的轻量用户摘要 | R:- | A:id,username,nickname,avatar,role | S:-
 UserProfileVO.java[EB3T]: F:返回公开资料、投稿和关系计数及访问者关注状态 | R:- | A:UserProfileVO | S:-
-NotificationItemVO.java[EB3T]: F:提供消息列表使用的视频、回复者、摘要、审核结果和发生时间 | R:- | A:id,videoId,actorName,body,reviewStatus,createdAt | S:回复的id是评论ID，审核消息的id是审核日志ID
+NotificationItemVO.java[EB3T]: F:承载站内消息的目标、摘要、发生时间和当前账号已读状态 | R:- | A:id,videoId,createdAt,read,reviewStatus | S:回复消息的id对应评论，审核消息的id对应审核日志
 NotificationPageVO.java[EB3T]: F:封装站内消息列表和续页用的发生时间及消息ID | R:code:bilibili-user-service/src/main/java/com/gary/bilibili/user/vo/NotificationItemVO.java | A:items,nextCursor,Cursor | S:没有续页时nextCursor为空
 
 ===/<repository>/bilibili-user-service/src/main/resources/===
@@ -482,7 +483,7 @@ application-prod.yml[FI5T]: F:从环境注入生产用户依赖配置，并启�
 application.yml[FC4T]: F:设置用户服务名、端口、数据库迁移、发现及会话默认配置 | R:code:bilibili-common-observability/src/main/resources/observability.yml | A:bilibili-user-service,8081 | S:默认加载dev
 
 ===/<repository>/bilibili-user-service/src/test/java/com/gary/bilibili/user/api/===
-UserApiIT.java[TI5M]: F:在容器MySQL和Redis上验证12次迁移后的账号会话、指标和站内消息HTTP接口 | R:code:bilibili-common/src/main/resources/db/migration/V12__reconcile_video_interaction_stats.sql,code:bilibili-user-service/src/main/java/com/gary/bilibili/user/controller/NotificationController.java | A:shouldMigrateRegisterLoginAndReadCurrentUserThroughHttpApi,readsOnlyTheSignedInUsersVisibleRepliesAndReviewResults | S:旧刷新Cookie重用返回401，访问令牌不写Cookie。消息断言登录隔离、可见性过滤和游标
+UserApiIT.java[TI5M]: F:用容器 MySQL 和 Redis 验证迁移后的账号会话、接口指标及站内消息 | R:code:bilibili-common/src/main/resources/db/migration/V13__notification_read_receipts.sql,code:bilibili-user-service/src/main/java/com/gary/bilibili/user/controller/NotificationController.java | A:shouldMigrateRegisterLoginAndReadCurrentUserThroughHttpApi,readsOnlyTheSignedInUsersVisibleRepliesAndReviewResults | S:校验旧刷新Cookie重用返回401和访问令牌不写Cookie。消息用同ID的两类来源验证回执隔离，并断言隐藏或越权标记不落库
 
 ===/<repository>/bilibili-user-service/src/test/java/com/gary/bilibili/user/service/===
 RefreshCookieServiceTest.java[TI3T]: F:测试刷新 Cookie 安全属性、读取和清除 | R:- | A:shouldWriteReadAndClearHardenedCookie | S:-
@@ -733,14 +734,14 @@ vite.config.ts[FV4T]: F:装配 Vue、源码别名和前端开发端口，并代�
 vitest.config.ts[FQ4T]: F:为前端单测配置 jsdom、Vue 编译和 V8 覆盖率门槛 | R:- | A:coverage,thresholds | S:目标文件行、函数、语句阈值90%，分支80%，排除E2E
 
 ===/<repository>/bilibili-web/src/===
-App.vue[EU5T]: F:渲染全局导航、搜索、关注动态、站内消息和观看历史入口并加载会话与分类 | R:code:bilibili-web/src/router/index.ts | A:App.vue,/following,/notifications,/history | S:认证页采用沉浸式布局，站内消息入口仅对登录用户可见
+App.vue[EU5S]: F:渲染全局导航、搜索、登录入口及站内消息未读角标并加载会话和分类 | R:code:bilibili-web/src/router/index.ts,code:bilibili-web/src/stores/notifications.ts | A:/following,/notifications,/history | S:认证页用沉浸式布局。登录后导航显示消息状态，进入消息页或窗口重新聚焦时刷新，视觉角标封顶显示99+
 env.d.ts[FV1T]: F:导入 Vite 客户端提供的 TypeScript 声明 | R:- | A:vite/client | S:-
 main.ts[EU3T]: F:创建 Vue 应用并装配 Pinia、路由和全局样式 | R:code:bilibili-web/src/App.vue | A:#app | S:-
-styles.css[FU3S]: F:提供站点色彩、字体、响应式导航、通用卡片和列表布局 | R:- | A:styles.css,library-page,library-list,following-entry,notifications-entry | S:中等宽度保留顶栏消息入口，窄屏由移动菜单承载
+styles.css[FU3S]: F:提供站点外观、响应式导航、通用卡片及消息角标样式 | R:- | A:library-page,library-list,following-entry,notifications-entry,unread-badge | S:中等宽度保留顶部消息入口，窄屏由移动菜单承载
 
 ===/<repository>/bilibili-web/src/api/===
 http.ts[II7S]: F:处理统一 API 包装、请求访问令牌及401后的刷新和重放 | R:code:bilibili-web/src/stores/auth.ts | A:apiRequest,refreshClient,observeAuthSession | S:访问令牌保存在模块内存，同一批401共享刷新请求，原请求最多重放一次
-index.ts[IB5S]: F:映射账号、站内消息、视频动态、评论串、收藏、上传转码和作者投稿的网关API | R:code:bilibili-web/src/api/http.ts | A:userApi,videoApi,socialApi,uploadApi,governanceApi,creatorApi | S:动态和消息游标映射为beforeTime和beforeId，转码状态请求编码任务ID，三种查询支持取消
+index.ts[IB5S]: F:映射账号、站内消息、视频动态、评论串、收藏、上传转码和作者投稿的网关 API | R:code:bilibili-web/src/api/http.ts | A:userApi,videoApi,socialApi,uploadApi,governanceApi,creatorApi | S:动态和消息游标映射为beforeTime和beforeId。消息列表、计数及已读写入都允许取消，转码状态请求编码任务ID
 
 ===/<repository>/bilibili-web/src/components/===
 EmptyState.vue[CU2T]: F:渲染可配置标题和说明的列表空状态 | R:- | A:title,description | S:-
@@ -760,9 +761,10 @@ videoUpload.ts[AB5T]: F:计算整文件MD5、选择分片或签名直传并返�
 
 ===/<repository>/bilibili-web/src/stores/===
 auth.ts[AI5T]: F:维护前端登录会话资料并处理刷新恢复、退出和清理 | R:code:bilibili-web/src/api/http.ts | A:useAuthStore,hydrate,logout,clear | S:并发恢复共享同一在途请求
+notifications.ts[AU5T]: F:为全局导航同步当前账号的未读消息数并写入已读状态 | R:code:bilibili-web/src/stores/auth.ts,code:bilibili-web/src/api/index.ts | A:useNotificationStore,unreadCount,refreshUnread,markRead | S:账号切换同步清计数并中止旧请求。标记成功后从服务端重新取数，旧查询不得覆盖新计数
 
 ===/<repository>/bilibili-web/src/types/===
-api.ts[CB4M]: F:定义前端响应、会话、视频动态、站内消息、互动、收藏及投稿审核类型 | R:- | A:ApiResult,VideoDetail,FollowingFeed,NotificationPage,CollectionItem,CreatorSubmission | S:动态卡片的publishedAt与通用卡片的createTime分开定义
+api.ts[CB4M]: F:定义前端会话、视频、互动、投稿和站内消息响应的类型 | R:- | A:ApiResult,VideoDetail,FollowingFeed,NotificationPage,CollectionItem,CreatorSubmission | S:动态卡片的publishedAt与通用卡片的createTime为独立字段，消息项的read反映当前账号状态
 
 ===/<repository>/bilibili-web/src/utils/===
 format.ts[CU3T]: F:提供分类回退、计数和时长格式、相对时间及头像回退 | R:- | A:replaceCategories,formatCount,formatDuration,relativeTime,avatarFallback | S:后端分类列表为空时保留默认分类
@@ -781,7 +783,7 @@ CreatorSubmissionsView.vue[EU5S]: F:分页查看本人投稿、从消息定位�
 CollectionsView.vue[EU5T]: F:分页展示本人收藏的视频，支持按收藏夹筛选、打开播放和移除指定收藏 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/components/LibraryVideoRow.vue | A:load,remove,/collections | S:查询省略夹ID表示全部，0是默认夹。移除时使用该记录的夹ID，同一视频在其他夹的记录不受影响
 WatchHistoryView.vue[EU4T]: F:展示当前账号在本浏览器的近期观看记录、进度和已看完状态，提供续播与单条删除入口 | R:code:bilibili-web/src/services/watchHistory.ts,code:bilibili-web/src/components/LibraryVideoRow.vue | A:reload,remove,/history | S:切换账号或收到同账号存储变更时重新读取历史
 FollowingFeedView.vue[EU5T]: F:展示当前账号的关注动态，复用视频卡片并提供刷新、游标续页和空列表入口 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/components/VideoCard.vue | A:load,/following | S:续页失败保留已加载内容和游标，账号变化取消请求并清除旧动态，卡片日期使用实际发布时间
-NotificationsView.vue[EU5S]: F:展示评论回复和投稿审核两类站内消息，支持续页和跳转到目标评论或投稿 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/router/index.ts | A:load,destination,/notifications | S:切换消息类型或账号时取消旧请求并清空列表，续页失败保留原有消息
+NotificationsView.vue[EU5S]: F:呈现站内消息和未读状态，打开消息时标记已读并定位评论或投稿 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/stores/notifications.ts,code:bilibili-web/src/router/index.ts | A:load,destination,markOpened,/notifications | S:切换类型或账号取消旧请求并清空列表，续页失败保留原消息。已读回执在后台提交，导航无需等待
 
 ===/<repository>/docker/canal/===
 instance.properties[FD4T]: F:配置 Canal 的 MySQL 主库连接、实例ID和 binlog 表过滤 | R:- | A:canal.instance.master.address,canal.instance.filter.regex | S:采集bilibili库，过滤mysql复制元数据表
@@ -923,3 +925,6 @@ VideoInteractionStats.java[PD7T]: F:原子更新视频的点赞、收藏及评�
 usePlaybackHistory.ts[AU5T]: F:绑定播放元素和当前账号，在加载媒体后恢复播放位置并按播放事件保存进度 | R:code:bilibili-web/src/services/watchHistory.ts | A:usePlaybackHistory,restore,track,flush | S:同一播放器会话只尝试恢复一次。只恢复未看完且位置仍在片长内的记录，暂停、结束和离页立即保存
 useVideoSubmission.ts[AB6M]: F:编排投稿表单、媒体上传、草稿恢复、转码轮询与审核提交 | R:code:bilibili-web/src/services/uploadDraft.ts,code:bilibili-web/src/services/videoUpload.ts,code:bilibili-web/src/api/index.ts | A:useVideoSubmission,startUpload,refreshTranscode,discardDraft,publish | S:先保存上传交接再查询状态。恢复任务后重新向服务端确认，换页停止本地轮询，提交被服务端接收后才清草稿
 useCommentFocus.ts[AU5T]: F:读取视频页的目标评论，合并目标评论串并在渲染后滚动和聚焦 | R:code:bilibili-web/src/api/index.ts | A:useCommentFocus,targetId,fetchComments | S:首屏没有目标才请求评论串，按根评论ID去重。目标失效时保留其他评论
+
+===/<repository>/bilibili-user-service/src/main/resources/com/gary/bilibili/user/mapper/===
+NotificationMapper.xml[PD7T]: F:按账号从可见回复和本人投稿审核日志投影消息及维护其已读状态 | R:database://bilibili-mysql/bilibili/comment,database://bilibili-mysql/bilibili/video,database://bilibili-mysql/bilibili/content_audit_log,database://bilibili-mysql/bilibili/user_notification_read | A:selectReplies,selectReviews,countUnread,markReplyRead,markReviewRead | S:显式回复仅给此前已参与可见评论串的用户，未指定接收者则给根作者。排除自己回复，审核仅通过或驳回。列表、统计和写回执共用可见性谓词，隐藏和重复标记无副作用

@@ -34,4 +34,17 @@ public class NotificationService {
         return new NotificationPageVO(List.copyOf(items.subList(0, size)),
                 new NotificationPageVO.Cursor(lastItem.getCreatedAt(), lastItem.getId()));
     }
+
+    public long countUnread() {
+        return mapper.countUnread(StpUtil.getLoginIdAsLong());
+    }
+
+    public void markRead(String type, long sourceId) {
+        long userId = StpUtil.getLoginIdAsLong();
+        if ("reply".equals(type)) {
+            mapper.markReplyRead(userId, sourceId);
+        } else {
+            mapper.markReviewRead(userId, sourceId);
+        }
+    }
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-18T15:31:50Z",
-  "updated_at": "2026-11-27T01:00:24Z",
+  "updated_at": "2026-11-27T01:22:33Z",
   "files": {
     ".env.prod.example": {
       "role": "index",
@@ -71,15 +71,15 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "de528080da5b8840bfb9d88df3d34339a8c407b651a3de472de3ea2870e9c6b6",
-      "size": 141037,
-      "normalized_sha256": "de528080da5b8840bfb9d88df3d34339a8c407b651a3de472de3ea2870e9c6b6"
+      "sha256": "06c50e01df7b007602b884af87e6419d6f5744eddfe783efb28ae0244eda57c6",
+      "size": 142519,
+      "normalized_sha256": "06c50e01df7b007602b884af87e6419d6f5744eddfe783efb28ae0244eda57c6"
     },
     "aoci.database.txt": {
       "role": "index",
-      "sha256": "116b6a4d64331af4d4093487cff6a06a0617eb65e218fc9807a1cd092b8d407c",
-      "size": 9187,
-      "normalized_sha256": "116b6a4d64331af4d4093487cff6a06a0617eb65e218fc9807a1cd092b8d407c"
+      "sha256": "cec412b1dd96b7faaae6125add7faada3517c194ecfb2867d251579fc65dac78",
+      "size": 9646,
+      "normalized_sha256": "cec412b1dd96b7faaae6125add7faada3517c194ecfb2867d251579fc65dac78"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -554,6 +554,12 @@
       "sha256": "17a2fce8f8110994099621e31628203023f119a44a0ea3fe22db259d07009f6b",
       "size": 887,
       "normalized_sha256": "17a2fce8f8110994099621e31628203023f119a44a0ea3fe22db259d07009f6b"
+    },
+    "bilibili-common/src/main/resources/db/migration/V13__notification_read_receipts.sql": {
+      "role": "index",
+      "sha256": "920e07abf08de96ac0e79f5dbbb27c3785889a7e5c4b2f0e92bbdd4394aff699",
+      "size": 381,
+      "normalized_sha256": "920e07abf08de96ac0e79f5dbbb27c3785889a7e5c4b2f0e92bbdd4394aff699"
     },
     "bilibili-common/src/main/resources/db/migration/V1__baseline.sql": {
       "role": "index",
@@ -1427,9 +1433,9 @@
     },
     "bilibili-user-service/src/main/java/com/gary/bilibili/user/controller/NotificationController.java": {
       "role": "index",
-      "sha256": "2dd3fd517c845d22fcb406b9af1a64986f77009416b1664615e1c0aed9dcd65b",
-      "size": 1716,
-      "normalized_sha256": "2dd3fd517c845d22fcb406b9af1a64986f77009416b1664615e1c0aed9dcd65b"
+      "sha256": "587d5842ae862f1dd78383390870bca1c7c247b00c7daf8edc13ecd522b7857f",
+      "size": 2347,
+      "normalized_sha256": "587d5842ae862f1dd78383390870bca1c7c247b00c7daf8edc13ecd522b7857f"
     },
     "bilibili-user-service/src/main/java/com/gary/bilibili/user/controller/UserController.java": {
       "role": "index",
@@ -1493,9 +1499,9 @@
     },
     "bilibili-user-service/src/main/java/com/gary/bilibili/user/mapper/NotificationMapper.java": {
       "role": "index",
-      "sha256": "23e8228d3c0207b58eaed8b0c5c3deb6f2f0f6cc2ca767cf4f248d1cac2f8c79",
-      "size": 3088,
-      "normalized_sha256": "23e8228d3c0207b58eaed8b0c5c3deb6f2f0f6cc2ca767cf4f248d1cac2f8c79"
+      "sha256": "169b11731a7d0ac5f7d642342d694c4487ad212fde07d8aef6bb72ff60ee3d72",
+      "size": 918,
+      "normalized_sha256": "169b11731a7d0ac5f7d642342d694c4487ad212fde07d8aef6bb72ff60ee3d72"
     },
     "bilibili-user-service/src/main/java/com/gary/bilibili/user/mapper/SysUserAuthMapper.java": {
       "role": "index",
@@ -1511,9 +1517,9 @@
     },
     "bilibili-user-service/src/main/java/com/gary/bilibili/user/service/NotificationService.java": {
       "role": "index",
-      "sha256": "501db28b6b040ed6f6d3ee482b104425dd189af0e872eba922bd692b409ce52f",
-      "size": 1452,
-      "normalized_sha256": "501db28b6b040ed6f6d3ee482b104425dd189af0e872eba922bd692b409ce52f"
+      "sha256": "0478c69359075e51b83c772c8810ac03a287997400879e9ebbf0d004e991623c",
+      "size": 1834,
+      "normalized_sha256": "0478c69359075e51b83c772c8810ac03a287997400879e9ebbf0d004e991623c"
     },
     "bilibili-user-service/src/main/java/com/gary/bilibili/user/service/RefreshCookieService.java": {
       "role": "index",
@@ -1553,9 +1559,9 @@
     },
     "bilibili-user-service/src/main/java/com/gary/bilibili/user/vo/NotificationItemVO.java": {
       "role": "index",
-      "sha256": "480644d45e4bd047814432432da4a14e378c6fc355341732b320c1fcd6940da2",
-      "size": 336,
-      "normalized_sha256": "480644d45e4bd047814432432da4a14e378c6fc355341732b320c1fcd6940da2"
+      "sha256": "9fdaa3dcf22dfbaa9895c339f9ac1a23f2148401b5d801c99d384182d5308dcd",
+      "size": 362,
+      "normalized_sha256": "9fdaa3dcf22dfbaa9895c339f9ac1a23f2148401b5d801c99d384182d5308dcd"
     },
     "bilibili-user-service/src/main/java/com/gary/bilibili/user/vo/NotificationPageVO.java": {
       "role": "index",
@@ -1599,11 +1605,17 @@
       "size": 1583,
       "normalized_sha256": "1509255a465bc750aafdbe6a6edc542e03f894745f4fadeccc862bf61833908f"
     },
+    "bilibili-user-service/src/main/resources/com/gary/bilibili/user/mapper/NotificationMapper.xml": {
+      "role": "index",
+      "sha256": "84aacfc0ddf4bdcb4c21af3a2359225b21a2acc26b1088812a9d1a04486cdbaa",
+      "size": 4221,
+      "normalized_sha256": "84aacfc0ddf4bdcb4c21af3a2359225b21a2acc26b1088812a9d1a04486cdbaa"
+    },
     "bilibili-user-service/src/test/java/com/gary/bilibili/user/api/UserApiIT.java": {
       "role": "index",
-      "sha256": "14d2083689e32782fa1f0dfd2f2beb7903ee5f0a33b072bc521a62896eee1f7d",
-      "size": 14473,
-      "normalized_sha256": "14d2083689e32782fa1f0dfd2f2beb7903ee5f0a33b072bc521a62896eee1f7d"
+      "sha256": "b92bcc21c841cf5dab31c7b7ccd04574b1090b6bd622188703b6dfdd8693e658",
+      "size": 16942,
+      "normalized_sha256": "b92bcc21c841cf5dab31c7b7ccd04574b1090b6bd622188703b6dfdd8693e658"
     },
     "bilibili-user-service/src/test/java/com/gary/bilibili/user/service/RefreshCookieServiceTest.java": {
       "role": "index",
@@ -2663,9 +2675,9 @@
     },
     "bilibili-web/e2e/journey.spec.ts": {
       "role": "observe",
-      "sha256": "249429dc33a38e314c094b9e1a58b11cb9ba286c03e2582d6bac4bc83dfff403",
-      "size": 24127,
-      "normalized_sha256": "249429dc33a38e314c094b9e1a58b11cb9ba286c03e2582d6bac4bc83dfff403"
+      "sha256": "fb6b3402b4446cb14721929ecff78d66746e0af53ef5b258fdad065ba11f238b",
+      "size": 25393,
+      "normalized_sha256": "fb6b3402b4446cb14721929ecff78d66746e0af53ef5b258fdad065ba11f238b"
     },
     "bilibili-web/eslint.config.js": {
       "role": "index",
@@ -2705,9 +2717,9 @@
     },
     "bilibili-web/src/App.vue": {
       "role": "index",
-      "sha256": "8dfe29b4c65d3bfc1a21f1394ba9575e9a22c31341dde57d32bbc595358d2bba",
-      "size": 4118,
-      "normalized_sha256": "1ba5e4ee4b440c68b9952795f9fcbdad1cb4c9b4aa000184705ff530d6f9a430"
+      "sha256": "1cb982d85f387174da721e88c883e79e48b9ffb65b4d95d32f9f80f10c77bdc9",
+      "size": 5074,
+      "normalized_sha256": "2c00e9f7a5632c8c6a882ecec76b94e0388724b56e75a1dc885a1d104fbc63a3"
     },
     "bilibili-web/src/api/http.test.ts": {
       "role": "observe",
@@ -2723,9 +2735,9 @@
     },
     "bilibili-web/src/api/index.ts": {
       "role": "index",
-      "sha256": "24c1618dac654feccdc792b0b262bb706cb06e363e813c47e04c86d4f80e5b37",
-      "size": 8451,
-      "normalized_sha256": "4f684716bb4dc90e658ec711e2d8ef527d86ae1692cec9e8f1fde0bdc354cd86"
+      "sha256": "2d245c0faed40fea1652538c1e470b72f5a82cc4fdf9d0bd450d2e8fabff6bd7",
+      "size": 8780,
+      "normalized_sha256": "44e2a4dcd46ad37670be7a08d2ed95f6b2bb4abe2eb0981e23eed03a18cf0b79"
     },
     "bilibili-web/src/components/EmptyState.test.ts": {
       "role": "observe",
@@ -2859,17 +2871,23 @@
       "size": 1340,
       "normalized_sha256": "ef9c8265e08654e34a84f7c0510af4de93a27746189567bb2cf9a8413922b9e3"
     },
+    "bilibili-web/src/stores/notifications.ts": {
+      "role": "index",
+      "sha256": "fbbdaa30bc01107a5ead66b3b9a1fe546c575c998fadf49a555440d2c3ae8aeb",
+      "size": 1490,
+      "normalized_sha256": "fbbdaa30bc01107a5ead66b3b9a1fe546c575c998fadf49a555440d2c3ae8aeb"
+    },
     "bilibili-web/src/styles.css": {
       "role": "index",
-      "sha256": "0975976162d70d51862c5d90986a29489df91cd964456602c547de39386f5110",
-      "size": 9671,
-      "normalized_sha256": "60a33fbd02bacfb7bc9ef32e404e27d5950314b9d912dcfadfc8bb241d6b0a2b"
+      "sha256": "ff4f59394e409715dfd8fcc0b8c166cbe58c387fa604d3a310be0cbfd20241b6",
+      "size": 10076,
+      "normalized_sha256": "099cc347ac2ef983db9c41d0a1c6e88794d90805324891797f443a927f969967"
     },
     "bilibili-web/src/types/api.ts": {
       "role": "index",
-      "sha256": "b9e097bb58ebc6ba928f107dc2d8e0285e5b3fc5f24966af154064c548c33adf",
-      "size": 5548,
-      "normalized_sha256": "4de910f60bc8818a4332f1da7dda70d165ed6b06853f9ec26074bc7b415d3f64"
+      "sha256": "5a193d0d5b8542f45ea16edd575281c2a84908d3d0d9595c045d1d5716c67d68",
+      "size": 5565,
+      "normalized_sha256": "37a78ac14ab9c6f2bd6345657096166b5b61d726bd21b971482204cfab248924"
     },
     "bilibili-web/src/utils/format.test.ts": {
       "role": "observe",
@@ -2933,9 +2951,9 @@
     },
     "bilibili-web/src/views/NotificationsView.vue": {
       "role": "index",
-      "sha256": "3cf365da7dcc537473330892bc00b38fe118c2b223485603829a0f3738dae3db",
-      "size": 4751,
-      "normalized_sha256": "3cf365da7dcc537473330892bc00b38fe118c2b223485603829a0f3738dae3db"
+      "sha256": "d0614b4e05f5aaa2ad2c3004454e38614c4cc92e10abae32d85e13991b11d4a2",
+      "size": 5405,
+      "normalized_sha256": "d0614b4e05f5aaa2ad2c3004454e38614c4cc92e10abae32d85e13991b11d4a2"
     },
     "bilibili-web/src/views/ProfileView.vue": {
       "role": "index",
@@ -4024,6 +4042,13 @@
         "evidence_version": "database-evidence/v1",
         "table_evidence_sha256": "eefc0f4febc7febc2578fd5e382a7ab003b43e2b8467f4a3e2d95d63a311a91a",
         "entry_sha256": "c08f6e03b506b00ea34f01dfe1724fbca5cb257f48d3b0c022a9809e14b618ac"
+      },
+      {
+        "object_ref": "database://bilibili-mysql/bilibili/user_notification_read",
+        "source_id": "bilibili-mysql",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "747c896366588f8303e2a61cc46c99f8b5f9393c6cef06e7d05af422a72bcb34",
+        "entry_sha256": "9869fa4bd5f347d65647c29fc47f2442ba747caa57ec91e2ff3a09efcf29d1a6"
       },
       {
         "object_ref": "database://bilibili-mysql/bilibili/video",

@@ -41,6 +41,10 @@ img { display: block; max-width: 100%; }
 .following-entry { display: inline-flex; align-items: center; gap: 5px; color: #606674; font-size: 14px; white-space: nowrap; }
 .following-entry:hover, .following-entry.router-link-active { color: var(--pink); }
 .icon-button, .mobile-toggle { border: 0; background: transparent; color: #606674; padding: 9px; display: grid; place-items: center; }
+.notifications-entry { position: relative; }
+.unread-badge { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 10px; background: #bd2e4a; color: #fff; font-size: 11px; font-weight: 700; }
+.notifications-entry .unread-badge { position: absolute; top: 1px; right: 0; }
+.mobile-notifications { display: inline-flex; align-items: center; gap: 6px; }
 .avatar-link img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; box-shadow: 0 0 0 1px #e2e4e9; }
 .login-button { color: #fff; background: var(--pink); padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; }
 .upload-button { display: flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 10px; background: var(--pink); color: #fff; font-size: 14px; font-weight: 600; }

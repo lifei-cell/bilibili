@@ -77,6 +77,7 @@ export interface NotificationItem {
   body?: string | null
   reviewStatus?: 1 | 2 | null
   createdAt: string
+  read: boolean
 }
 
 export interface NotificationPage {
