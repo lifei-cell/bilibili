@@ -8,7 +8,6 @@ import com.gary.bilibili.danmu.model.UserBrief;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
@@ -81,7 +80,4 @@ public interface DanmuMapper extends BaseMapper<Danmu> {
             </script>
             """)
     int insertBatch(@Param("messages") List<DanmuPersistMessage> messages);
-
-    @Update("update video_stats set danmu_count = danmu_count + #{count} where video_id = #{videoId}")
-    int incrementDanmuCount(@Param("videoId") Long videoId, @Param("count") long count);
 }

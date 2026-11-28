@@ -108,7 +108,7 @@ Jackson2Config.java[CO3T]: F:在缺少 Jackson 2 ObjectMapper 时提供支持 Ja
 observability.yml[FO6S]: F:统一服务的 Actuator、Prometheus、追踪、连接池、日志及消息可靠性配置 | R:code:.env.prod.example | A:management,reliability,performance,operations,sa-token | S:Access Token不从Cookie或请求体读取，浏览器Cookie只承载不透明刷新令牌
 
 ===/<repository>/bilibili-common-reliability/===
-pom.xml[FV4T]: F:定义 JDBC 可靠消息基础模块依赖并执行模块边界校验 | R:code:bilibili-common-web/pom.xml,code:pom.xml | A:enforce-module-boundary | S:传递依赖中也禁用RocketMQ和MinIO
+pom.xml[FV4T]: F:配置可靠性模块的JDBC与可选Redis依赖并校验依赖边界 | R:code:bilibili-common-web/pom.xml,code:pom.xml | A:enforce-module-boundary,spring-data-redis | S:计数同步使用Redis，其他使用方不因这个模块引入Redis。传递依赖禁止RocketMQ和MinIO
 
 ===/<repository>/bilibili-common-reliability/src/main/java/com/gary/bilibili/common/analytics/===
 CreatorAnalyticsDirtyPublisher.java[AA5T]: F:发出某视频某天的创作者统计重算事件，支持随业务事务写入和独立追加 | R:code:bilibili-common/src/main/java/com/gary/bilibili/common/analytics/CreatorAnalyticsDirtyMessage.java | A:publish,publishStandalone | S:缺失统计日期时取当天，每次生成独立事件ID
@@ -190,6 +190,7 @@ V8__creator_analytics.sql[PA5T]: F:创建播放事件明细、作者视频日汇
 V9__inbox_lease_fencing.sql[PR4T]: F:为 Inbox 行增加所有权代数和令牌列 | R:- | A:claim_generation,claim_token | S:既有行的代数初始值为0，令牌可空
 V12__reconcile_video_interaction_stats.sql[PD6T]: F:补齐缺失的视频统计行并按MySQL互动事实重算三项计数 | R:database://bilibili-mysql/bilibili/video_stats,database://bilibili-mysql/bilibili/user_like,database://bilibili-mysql/bilibili/collection,database://bilibili-mysql/bilibili/comment | A:Flyway V12 | S:迁移需停旧社交写入和定时同步及举报处置。点赞限视频目标，评论限正常且未软删，不回放Redis旧增量
 V13__notification_read_receipts.sql[PD5T]: F:建立按账号、消息类型和来源身份保存已读状态的表 | R:database://bilibili-mysql/bilibili/user_notification_read | A:Flyway V13 | S:历史消息不补写回执，仍可见的历史消息初始为未读
+V14__video_counter_batch_receipts.sql[PR6T]: F:创建播放量和弹幕量同步的持久化批次去重回执表 | R:code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounterBatchRepository.java,database://bilibili-mysql/bilibili/video_stats | A:Flyway V14,video_counter_batch_receipt | S:只添加回执表。旧版同步任务须先停机，已有MySQL计数和Redis待同步增量应保留
 
 ===/<repository>/bilibili-danmu-service/===
 Dockerfile[OV3T]: F:以 Java 21 容器运行弹幕服务的打包产物 | R:- | A:JAR_FILE,8083 | S:-
@@ -202,7 +203,7 @@ BilibiliDanmuApplication.java[EB3T]: F:启动弹幕服务，注册其数据映�
 DanmuRedisPubSubConfig.java[IM4T]: F:将弹幕订阅器注册到 Redis 监听容器的跨实例广播频道 | R:- | A:danmuRedisMessageListenerContainer,danmu:broadcast | S:-
 
 ===/<repository>/bilibili-danmu-service/src/main/java/com/gary/bilibili/danmu/constant/===
-DanmuConstant.java[CB4T]: F:共享弹幕消费主题、广播频道、请求去重与视频增量计数键 | R:- | A:PERSIST_TOPIC,BROADCAST_CHANNEL,REQUEST_KEY_PREFIX,STATS_PENDING_KEY | S:滑窗默认60秒20次，请求去重有效60秒
+DanmuConstant.java[CB4T]: F:共享弹幕消费、广播、请求去重、限流与增量计数约定 | R:code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounter.java | A:PERSIST_TOPIC,BROADCAST_CHANNEL,REQUEST_KEY_PREFIX,STATS_PENDING_KEY | S:滑窗默认60秒20次，请求去重有效60秒
 
 ===/<repository>/bilibili-danmu-service/src/main/java/com/gary/bilibili/danmu/consumer/===
 DanmuPersistConsumer.java[AM5T]: F:按弹幕ID对持久化消息判重，写入弹幕后标记创作者统计日期需重算 | R:code:bilibili-danmu-service/src/main/java/com/gary/bilibili/danmu/service/DanmuBatchPersistService.java | A:danmu-persist,onMessage | S:没有有效消息ID时直接跳过
@@ -220,7 +221,7 @@ Danmu.java[PD3T]: F:承载弹幕表的作者、视频、展示样式、播放位
 GlobalExceptionHandler.java[EB3T]: F:统一弹幕接口的参数、业务、路由和服务异常响应 | R:- | A:GlobalExceptionHandler | S:未登录例外使用HTTP 401
 
 ===/<repository>/bilibili-danmu-service/src/main/java/com/gary/bilibili/danmu/mapper/===
-DanmuMapper.java[PD5T]: F:按视频及时间查询弹幕并批量持久化，提供可见性检查和增量计数 | R:- | A:countPublishedVideo,insertBatch,incrementDanmuCount | S:查询只含正常弹幕，按播放时间再按ID排序，批量插入用INSERT IGNORE
+DanmuMapper.java[PD5T]: F:按视频及时间查询弹幕、检查视频可见性并批量持久化弹幕 | R:database://bilibili-mysql/bilibili/danmu | A:selectDanmuList,countPublishedVideo,insertBatch | S:列表和时间统计只含正常弹幕。列表按播放时间再按ID排序，批量写入用INSERT IGNORE
 
 ===/<repository>/bilibili-danmu-service/src/main/java/com/gary/bilibili/danmu/message/===
 DanmuPersistMessage.java[CM3T]: F:携带异步持久化所需的弹幕ID、视频、用户、样式及发送时间 | R:- | A:DanmuPersistMessage | S:-
@@ -246,7 +247,7 @@ DanmuWebSocketTicketService.java[AI6T]: F:为登录用户和已发布视频签�
 DanmuServiceImpl.java[AB7M]: F:编排弹幕查询、匿名可读与登录发送，串接限流、去重、Outbox、计数及实时广播 | R:code:bilibili-danmu-service/src/main/java/com/gary/bilibili/danmu/mapper/DanmuMapper.java,code:bilibili-danmu-service/src/main/java/com/gary/bilibili/danmu/netty/DanmuBroadcastPublisher.java | A:getList,send,getCount | S:先保留请求ID再追加Outbox，失败只释放自身保留值，落入Outbox后才递增计数及广播
 
 ===/<repository>/bilibili-danmu-service/src/main/java/com/gary/bilibili/danmu/task/===
-DanmuStatsSyncTask.java[AW5T]: F:定时把 Redis 中各视频的弹幕增量同步到数据库并刷新详情缓存 | R:- | A:syncDanmuCount | S:更新成功后只扣已落库增量，保留同步中到达的新计数
+DanmuStatsSyncTask.java[AW5T]: F:定时触发弹幕计数批次同步 | R:code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounterSync.java | A:syncDanmuCount,danmu.stats.sync-interval,danmu.stats.sync-initial-delay | S:更新数据库前先固定弹幕批次，失败沿用同一批次重试
 
 ===/<repository>/bilibili-danmu-service/src/main/java/com/gary/bilibili/danmu/vo/===
 DanmuAuthVO.java[EN2T]: F:在 WebSocket 鉴权事件中回传绑定的视频及用户 | R:- | A:videoId,userId | S:-
@@ -483,7 +484,7 @@ application-prod.yml[FI5T]: F:从环境注入生产用户依赖配置，并启�
 application.yml[FC4T]: F:设置用户服务名、端口、数据库迁移、发现及会话默认配置 | R:code:bilibili-common-observability/src/main/resources/observability.yml | A:bilibili-user-service,8081 | S:默认加载dev
 
 ===/<repository>/bilibili-user-service/src/test/java/com/gary/bilibili/user/api/===
-UserApiIT.java[TI5M]: F:用容器 MySQL 和 Redis 验证迁移后的账号会话、接口指标及站内消息 | R:code:bilibili-common/src/main/resources/db/migration/V13__notification_read_receipts.sql,code:bilibili-user-service/src/main/java/com/gary/bilibili/user/controller/NotificationController.java | A:shouldMigrateRegisterLoginAndReadCurrentUserThroughHttpApi,readsOnlyTheSignedInUsersVisibleRepliesAndReviewResults | S:校验旧刷新Cookie重用返回401和访问令牌不写Cookie。消息用同ID的两类来源验证回执隔离，并断言隐藏或越权标记不落库
+UserApiIT.java[TI5M]: F:用容器MySQL和Redis验证Flyway迁移后的账号会话、接口指标与站内消息 | R:code:bilibili-common/src/main/resources/db/migration/V14__video_counter_batch_receipts.sql,code:bilibili-user-service/src/main/java/com/gary/bilibili/user/controller/NotificationController.java | A:shouldMigrateRegisterLoginAndReadCurrentUserThroughHttpApi,readsOnlyTheSignedInUsersVisibleRepliesAndReviewResults | S:断言14项迁移成功、旧刷新Cookie重用返回401。消息测试用同ID的两类来源检查已读隔离，隐藏和越权标记不落库
 
 ===/<repository>/bilibili-user-service/src/test/java/com/gary/bilibili/user/service/===
 RefreshCookieServiceTest.java[TI3T]: F:测试刷新 Cookie 安全属性、读取和清除 | R:- | A:shouldWriteReadAndClearHardenedCookie | S:-
@@ -504,7 +505,7 @@ VideoBloomFilterInitializer.java[IP5T]: F:通过已有发布视频初始化 Redi
 
 ===/<repository>/bilibili-video-service/src/main/java/com/gary/bilibili/video/constant/===
 UploadConstant.java[CB4T]: F:约定分片大小、上传会话和合并锁，以及转码队列和状态 | R:- | A:CHUNK_SIZE,TASK_EXPIRE_HOURS,TRANSCODE_TOPIC | S:分片固定5 MiB，临时任务24小时
-VideoConstant.java[CB4T]: F:约定视频可见状态、Redis统计与详情键、播放去重和排序 | R:- | A:STATUS_PUBLISHED,BLOOM_FILTER_KEY,VIEW_TOPIC | S:播放请求去重标记有效7天
+VideoConstant.java[CB4T]: F:共享视频可见状态、缓存键、播放去重和列表排序约定 | R:code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounter.java | A:STATUS_PUBLISHED,BLOOM_FILTER_KEY,VIEW_TOPIC,STATS_PENDING_KEY | S:播放请求去重标记有效7天
 
 ===/<repository>/bilibili-video-service/src/main/java/com/gary/bilibili/video/consumer/===
 CreatorAnalyticsDirtyConsumer.java[AM4T]: F:消费创作者统计日期重算消息并用事件ID保护处理 | R:- | A:onMessage,creator-analytics-dirty | S:-
@@ -562,7 +563,7 @@ DirectUploadSessionMapper.java[PD4T]: F:按上传ID读取直传会话并原子�
 FileChunkMapper.java[PD2T]: F:提供分片登记表的通用持久化操作 | R:- | A:FileChunkMapper | S:-
 VideoCategoryMapper.java[PD3T]: F:从数据库读取启用的分类标识、名称和树形关系 | R:- | A:VideoCategoryMapper | S:按sort再按ID升序
 VideoMapper.java[PD6S]: F:查询公开视频、作者私有投稿、统计投影和审核队列 | R:database://bilibili-mysql/bilibili/video | A:selectPublishedDetail,selectPublishedList,selectCreatorSubmissions,selectAdminQueue | S:公开查询只取已发布且未删的视频。私有列表按作者隔离，可查非公开状态，按更新时间和ID倒序
-VideoStatsMapper.java[PD3T]: F:对数据库视频播放量应用增量 | R:- | A:incrementViewCount | S:-
+VideoStatsMapper.java[PD3T]: F:提供视频统计实体的基础持久化接口 | R:database://bilibili-mysql/bilibili/video_stats | A:BaseMapper<VideoStats> | S:-
 VideoTranscodeTaskMapper.java[PR8S]: F:维护基础转码、补偿档位和清理查询，条件推进所有权及结果 | R:code:bilibili-common/src/main/resources/db/migration/V6__transcode_task_lease.sql,code:bilibili-common/src/main/resources/db/migration/V7__adaptive_rendition_recovery.sql | A:selectDispatchable,markDispatched,markProcessing,markSuccess,markDegradedSuccess,countAttemptReferences | S:持有者写要求代次、令牌和有效数据库租期。分阶段结果可保留围栏，最终结果才清令牌
 FollowingFeedMapper.java[PD6T]: F:连接当前有效关注、启用作者和已发布未删除视频，按发布时间读取卡片与统计 | R:database://bilibili-mysql/bilibili/follow,database://bilibili-mysql/bilibili/sys_user,database://bilibili-mysql/bilibili/video,database://bilibili-mysql/bilibili/content_audit_log | A:selectPage | S:取最早从待审或驳回转为公开的审核时间，无记录用创建时间。按时间及ID倒序，用严格小于游标的组合翻页
 
@@ -634,7 +635,7 @@ UploadTranscodeTasks.java[AB5T]: F:登记上传后的转码任务并向其所有
 
 ===/<repository>/bilibili-video-service/src/main/java/com/gary/bilibili/video/task/===
 CreatorAnalyticsRebuildTask.java[AW5T]: F:定时领取脏作者日期、调用聚合重建并处理完成和失败 | R:- | A:rebuildDirtyDays,creator.analytics.batch-size | S:领取返回空版本即跳过
-VideoStatsSyncTask.java[AW5T]: F:定时将 Redis 视频播放增量累加到数据库并失效详情 | R:- | A:syncViewCount | S:落库成功后只扣本轮增量，保留并发新增值
+VideoStatsSyncTask.java[AW5T]: F:定时触发播放量批次同步并接入独立Worker的调度开关 | R:code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounterSync.java | A:syncViewCount,video.stats.sync-enabled,video.stats.sync-interval | S:同步开关关闭时不注册任务。接手未确认批次时仍按原批次身份提交
 
 ===/<repository>/bilibili-video-service/src/main/java/com/gary/bilibili/video/vo/===
 CreatorAnalyticsTotalVO.java[EA2T]: F:返回日期区间内播放与四类互动汇总 | R:- | A:CreatorAnalyticsTotalVO | S:-
@@ -687,6 +688,7 @@ MessageInboxLeaseMySqlIT.java[TR6M]: F:用真实 MySQL 覆盖旧消费租约、�
 MessageLifecycleMySqlSupport.java[TQ3T]: F:为消息生命周期集成测试提供容器数据库、初始化和成功标记辅助 | R:- | A:MessageLifecycleMySqlSupport | S:-
 MessageReplayMySqlIT.java[TR5S]: F:用 MySQL 验证消息耗尽、幂等审计重放及竞争请求只生效一次 | R:- | A:MessageReplayMySqlIT | S:旧期望版本不能复位下一次失败
 OutboxLeaseMySqlIT.java[TR5S]: F:用 MySQL 验证 Outbox 并发只有一人领取，过期与失效租约不能完成 | R:- | A:OutboxLeaseMySqlIT | S:-
+VideoCounterSyncMySqlIT.java[TR6S]: F:在真实MySQL与Redis上验证播放量和弹幕量的提交重试和实例接管 | R:code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounterSync.java,code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounterBatchRepository.java | A:retriesACommittedBatchAndKeepsIncomingDeltasSeparate,failedUpdateRollsBackReceiptAndKeepsTheBatchForRetry,lateWorkerCannotApplyAnOldBatchAgainOrAcknowledgeItsSuccessor | S:故障注入点在MySQL提交返回后、Redis确认前。晚到实例不得清除后继批次
 
 ===/<repository>/bilibili-video-service/src/test/java/com/gary/bilibili/video/repository/===
 CreatorAnalyticsMySqlIT.java[TA5S]: F:在 MySQL 验证播放去重、作者隔离、迟到事件与日聚合重建 | R:- | A:aggregationIsIdempotentLateSafeAndCreatorIsolated | S:处理期间新脏版本不得被旧收尾抹去
@@ -824,7 +826,7 @@ minio.Dockerfile[OQ4T]: F:固定版本源码编译供故障矩阵使用的 MinIO
 
 ===/<repository>/docs/===
 MEDIA_GOVERNANCE_RUNBOOK.md[SB4T]: F:说明媒资处理、审核、驳回重提和举报的演示及验收步骤 | R:code:scripts/e2e/browser-e2e.ps1 | A:闭环,演示,生产配置,自动回归 | S:重提复用已转码的原视频，须重新经过风控和人工审核
-PROJECT_DELIVERY.md[SG5T]: F:记录交付功能、分层验收入口、V12升级与最近一次本地发布验收 | R:code:.github/workflows/ci.yml,code:scripts/verification/release-validation.ps1,code:docs/MEDIA_GOVERNANCE_RUNBOOK.md | A:验收入口,V12 互动计数升级,2026-11-26 本地发布验收 | S:本地通过记录绑定f80433f与WSL演示测试卷。V12前停旧社交写入及视频举报处置
+PROJECT_DELIVERY.md[SG5T]: F:记录交付范围、验收入口、本地发布结果及计数迁移操作 | R:code:.github/workflows/ci.yml,code:scripts/verification/release-validation.ps1 | A:验收入口,V12互动计数升级,V14播放和弹幕计数升级 | S:验收绑定f80433f。V12前停旧社交和举报写入。V14前停旧视频和弹幕服务，保留Redis待同步增量，回退前由新版排空
 
 ===/<repository>/docs/architecture/===
 shared-modules-and-upload.md[SG4T]: F:记录共享模块依赖方向、上传子职责及兼容接口验证范围 | R:- | A:模块依赖,上传职责 | S:共享消息层依赖可靠性层，可靠性层不依赖MQ SDK
@@ -928,3 +930,8 @@ useCommentFocus.ts[AU5T]: F:读取视频页的目标评论，合并目标评论�
 
 ===/<repository>/bilibili-user-service/src/main/resources/com/gary/bilibili/user/mapper/===
 NotificationMapper.xml[PD7T]: F:按账号从可见回复和本人投稿审核日志投影消息及维护其已读状态 | R:database://bilibili-mysql/bilibili/comment,database://bilibili-mysql/bilibili/video,database://bilibili-mysql/bilibili/content_audit_log,database://bilibili-mysql/bilibili/user_notification_read | A:selectReplies,selectReviews,countUnread,markReplyRead,markReviewRead | S:显式回复仅给此前已参与可见评论串的用户，未指定接收者则给根作者。排除自己回复，审核仅通过或驳回。列表、统计和写回执共用可见性谓词，隐藏和重复标记无副作用
+
+===/<repository>/bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/===
+VideoCounter.java[CR5T]: F:集中定义播放量和弹幕量的Redis待处理键、字段与MySQL增量语句 | R:database://bilibili-mysql/bilibili/video_stats | A:VIEWS,DANMU,pendingKey,redisField | S:两个计数共享视频统计Hash，各自拥有独立字段和待处理集合，沿用旧版键名
+VideoCounterBatchRepository.java[PR7T]: F:按固定批次身份幂等提交播放量或弹幕量的数据库增量 | R:code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounter.java,code:bilibili-common/src/main/resources/db/migration/V14__video_counter_batch_receipts.sql,database://bilibili-mysql/bilibili/video_stats | A:apply | S:回执插入与统计更新在同一个独立事务。重复主键直接返回，统计行缺失则回滚回执，使该批次能重试
+VideoCounterSync.java[MR8T]: F:固定Redis计数批次，调用MySQL幂等写入后确认批次并删除详情缓存 | R:code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounter.java,code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounterBatchRepository.java | A:synchronize | S:Lua原子移出实时增量并保存批次身份，未确认前始终复用它。只有当前批次的确认可以删除快照。新到增量留在实时字段并保留待处理标记
