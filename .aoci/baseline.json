@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-18T15:31:50Z",
-  "updated_at": "2026-11-29T01:26:08Z",
+  "updated_at": "2026-11-29T03:03:16Z",
   "files": {
     ".env.prod.example": {
       "role": "index",
@@ -71,9 +71,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "536da80caaf0718cd496431abd163098e32cbd19b139fe8fc99691a15d5cdb98",
-      "size": 149031,
-      "normalized_sha256": "536da80caaf0718cd496431abd163098e32cbd19b139fe8fc99691a15d5cdb98"
+      "sha256": "b31e3a774fa4bb35c10782129b5c5a95d88b2c5a10e19f0767d6090b68b361fb",
+      "size": 149073,
+      "normalized_sha256": "b31e3a774fa4bb35c10782129b5c5a95d88b2c5a10e19f0767d6090b68b361fb"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -3263,9 +3263,9 @@
     },
     "docs/PROJECT_DELIVERY.md": {
       "role": "index",
-      "sha256": "185cf6c94e29b103da8f954d02d800366ceee1dab11305de5e1aaa67c100682f",
-      "size": 6326,
-      "normalized_sha256": "185cf6c94e29b103da8f954d02d800366ceee1dab11305de5e1aaa67c100682f"
+      "sha256": "502febd01c4471ee5e4c06dc6a0babf3ac91434c79e2016c5e3f7648841fb260",
+      "size": 7498,
+      "normalized_sha256": "502febd01c4471ee5e4c06dc6a0babf3ac91434c79e2016c5e3f7648841fb260"
     },
     "docs/architecture/shared-modules-and-upload.md": {
       "role": "index",

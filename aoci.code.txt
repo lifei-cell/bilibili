@@ -834,7 +834,7 @@ minio.Dockerfile[OQ4T]: F:固定版本源码编译供故障矩阵使用的 MinIO
 
 ===/<repository>/docs/===
 MEDIA_GOVERNANCE_RUNBOOK.md[SB4T]: F:说明媒资处理、审核、驳回重提和举报的演示及验收步骤 | R:code:scripts/e2e/browser-e2e.ps1 | A:闭环,演示,生产配置,自动回归 | S:重提复用已转码的原视频，须重新经过风控和人工审核
-PROJECT_DELIVERY.md[SG5T]: F:记录交付功能、验收入口、本地发布结果及升级操作 | R:code:.github/workflows/ci.yml,code:scripts/verification/release-validation.ps1 | A:验收入口,V12互动计数升级,V14播放和弹幕计数升级,V15跨设备续播 | S:发布验收绑定f80433f。V14前停旧计数同步并保留增量。V15迁移后再部署新版视频服务和前端
+PROJECT_DELIVERY.md[SG5T]: F:记录项目交付范围、验收入口、版本化本地验收和数据库升级操作 | R:code:.github/workflows/ci.yml,code:scripts/verification/release-validation.ps1 | A:验收入口,V12互动计数升级,V14播放和弹幕计数升级,V15跨设备续播,本地发布验收 | S:最新本地验收绑定362cd1f。V14前停旧计数同步并保留Redis增量，V15迁移后再部署视频服务和前端
 
 ===/<repository>/docs/architecture/===
 shared-modules-and-upload.md[SG4T]: F:记录共享模块依赖方向、上传子职责及兼容接口验证范围 | R:- | A:模块依赖,上传职责 | S:共享消息层依赖可靠性层，可靠性层不依赖MQ SDK
