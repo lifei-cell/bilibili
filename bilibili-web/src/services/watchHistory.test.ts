@@ -1,56 +1,83 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { readWatchHistory, removeWatchHistoryEntry, saveWatchProgress, watchHistoryKey } from './watchHistory'
+import { watchHistoryApi } from '@/api/watchHistory'
+import { importLegacyWatchHistory, toWatchProgress, watchHistoryKey } from './watchHistory'
 
-const entry = (videoId: number) => ({
-  videoId, title: '作品', coverUrl: '', authorName: '作者', position: 12, duration: 80, completed: false,
-})
+vi.mock('@/api/watchHistory', () => ({ watchHistoryApi: { importLegacy: vi.fn() } }))
+const upload = vi.mocked(watchHistoryApi.importLegacy)
+const entry = (videoId: number) => ({ videoId, position: 12.25, duration: 80, completed: false })
+const imported = { success: true, data: undefined, errorMsg: null, total: null }
 
-describe('watch history', () => {
-  beforeEach(() => localStorage.clear())
-
-  it('keeps each account separate and replaces prior progress for the same video', () => {
-    saveWatchProgress(11, entry(77))
-    saveWatchProgress(11, entry(78))
-    const completed = { ...entry(77), position: 80, completed: true }
-    saveWatchProgress(11, completed)
-    saveWatchProgress(12, entry(77))
-
-    expect(readWatchHistory(11)).toEqual([completed, entry(78)])
-    expect(readWatchHistory(12)).toEqual([entry(77)])
-    expect(removeWatchHistoryEntry(11, 77)).toBe(true)
-    expect(readWatchHistory(11)).toEqual([entry(78)])
-    expect(readWatchHistory(12)).toEqual([entry(77)])
+describe('legacy watch history', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    upload.mockReset().mockResolvedValue(imported)
   })
 
-  it('retains at most 100 recent entries', () => {
-    for (let videoId = 1; videoId <= 101; videoId++) saveWatchProgress(11, entry(videoId))
-
-    const history = readWatchHistory(11)
-    expect(history).toHaveLength(100)
-    expect(history[0].videoId).toBe(101)
-    expect(history.at(-1)?.videoId).toBe(2)
-  })
-
-  it('reads valid records alongside damaged ones and recovers from malformed storage', () => {
-    localStorage.setItem(watchHistoryKey(11), 'broken json')
-    expect(readWatchHistory(11)).toEqual([])
-    localStorage.setItem(watchHistoryKey(11), '{}')
-    expect(readWatchHistory(11)).toEqual([])
+  it('uploads only the active account’s valid recent records and clears the imported snapshot', async () => {
+    const items = Array.from({ length: 101 }, (_, index) => entry(index + 1))
     localStorage.setItem(watchHistoryKey(11), JSON.stringify([
-      null, 'invalid', { ...entry(77), position: -1 }, { ...entry(78), duration: 0 }, entry(79),
+      null, 'invalid', entry(-1), { ...entry(1), position: -1 }, { ...entry(1), duration: 0 },
+      { ...entry(1), completed: null }, { ...entry(1), position: '12' }, { ...entry(1), duration: '80' }, ...items,
     ]))
-    expect(readWatchHistory(11)).toEqual([entry(79)])
+    localStorage.setItem(watchHistoryKey(12), JSON.stringify([entry(101)]))
+
+    await importLegacyWatchHistory(11)
+
+    expect(upload).toHaveBeenCalledExactlyOnceWith(11, items.slice(0, 100).map(({ videoId }) => ({
+      videoId, progress: { positionMs: 12_250, durationMs: 80_000, completed: false },
+    })))
+    expect(localStorage.getItem(watchHistoryKey(11))).toBeNull()
+    expect(localStorage.getItem(watchHistoryKey(12))).not.toBeNull()
   })
 
-  it('reports a failed local write without interrupting playback', () => {
-    const storage = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
-      throw new DOMException('Storage unavailable')
-    })
+  it('skips missing, malformed and inaccessible storage', async () => {
+    await importLegacyWatchHistory(11)
+    localStorage.setItem(watchHistoryKey(11), '{}')
+    await importLegacyWatchHistory(11)
+    localStorage.setItem(watchHistoryKey(11), 'broken json')
+    await importLegacyWatchHistory(11)
+    const storage = vi.spyOn(Storage.prototype, 'getItem').mockImplementationOnce(() => { throw new DOMException() })
     try {
-      expect(saveWatchProgress(11, entry(77))).toBe(false)
-      expect(readWatchHistory(11)).toEqual([])
+      await importLegacyWatchHistory(11)
+      expect(upload).not.toHaveBeenCalled()
     } finally {
       storage.mockRestore()
     }
+  })
+
+  it('retains the snapshot when upload fails or another tab updates it', async () => {
+    const key = watchHistoryKey(11)
+    const original = JSON.stringify([entry(77)])
+    const replacement = JSON.stringify([entry(78)])
+    localStorage.setItem(key, original)
+    upload.mockRejectedValueOnce(new Error('offline'))
+    await expect(importLegacyWatchHistory(11)).rejects.toThrow('offline')
+    expect(localStorage.getItem(key)).toBe(original)
+
+    upload.mockImplementationOnce(async () => {
+      localStorage.setItem(key, replacement)
+      return imported
+    })
+    await importLegacyWatchHistory(11)
+    expect(localStorage.getItem(key)).toBe(replacement)
+  })
+
+  it('allows repeatable migration when local removal is unavailable', async () => {
+    localStorage.setItem(watchHistoryKey(11), JSON.stringify([entry(77)]))
+    const storage = vi.spyOn(Storage.prototype, 'removeItem').mockImplementationOnce(() => { throw new DOMException() })
+    try {
+      await importLegacyWatchHistory(11)
+      expect(upload).toHaveBeenCalledTimes(1)
+      expect(localStorage.getItem(watchHistoryKey(11))).not.toBeNull()
+    } finally {
+      storage.mockRestore()
+    }
+  })
+
+  it('converts media seconds to bounded milliseconds', () => {
+    expect(toWatchProgress(2.8, 2.25, true)).toEqual({ positionMs: 2250, durationMs: 2250, completed: true })
+    expect(toWatchProgress(1, Infinity, false)).toBeUndefined()
+    expect(toWatchProgress(1, 2_147_484, false)).toBeUndefined()
+    expect(toWatchProgress(Infinity, 2, false)).toBeUndefined()
   })
 })

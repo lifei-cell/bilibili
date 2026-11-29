@@ -5,6 +5,8 @@ import { readFile } from 'node:fs/promises'
 const user = { id: 11, username: 'creator', nickname: 'Creator', avatar: '', role: 'user' }
 const ok = (data: unknown) => ({ success: true, errorMsg: null, data, total: null })
 const apiLogs = new WeakMap<Page, string[]>()
+type MockProgress = { positionMs: number; durationMs: number; completed: boolean }
+type MockHistory = Map<number, { revision: string; progress: MockProgress | null }>
 
 test.beforeEach(async ({ page }) => {
   const logs: string[] = []
@@ -53,7 +55,7 @@ test.afterEach(async ({ page }, testInfo) => {
   }
 })
 
-async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draftRecovery?: boolean } = {}) {
+async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draftRecovery?: boolean; watchHistory?: MockHistory } = {}) {
   const playableVideo = await readFile(new URL('./fixtures/black-2s.webm', import.meta.url))
   let loggedIn = false
   let refreshCount = 0
@@ -65,6 +67,7 @@ async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draft
   let followingTailCount = 0
   const readNotifications = new Set<string>()
   const submissions: unknown[] = []
+  const watchHistory: MockHistory = options.watchHistory ?? new Map()
   const collectionRows = [0, 31].map((folderId, index) => ({
     id: index + 1, videoId: 77, folderId, title: '测试作品', coverUrl: null, duration: 2,
     authorName: 'Creator', viewCount: 1, createTime: '2026-09-22T12:00:00',
@@ -107,6 +110,32 @@ async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draft
     if (path === '/api/video/publish') {
       submissions.push(request.postDataJSON())
       return fulfill({ videoId: 77, status: 0 })
+    }
+    if (path.startsWith('/api/video/history')) {
+      expect(request.headers()['x-watch-history-account']).toBe(String(user.id))
+      if (path === '/api/video/history') {
+        return fulfill([...watchHistory].flatMap(([videoId, state]) => state.progress
+          ? [{ videoId, title: '测试作品', coverUrl: '', authorName: 'Creator', progress: state.progress }] : []))
+      }
+      if (path === '/api/video/history/import') {
+        for (const item of request.postDataJSON().items as { videoId: number; progress: MockProgress }[]) {
+          if (!watchHistory.has(item.videoId)) watchHistory.set(item.videoId, { revision: '1', progress: item.progress })
+        }
+        return fulfill(null)
+      }
+      const videoId = Number(path.split('/').at(-1))
+      const state = watchHistory.get(videoId) ?? { revision: '0', progress: null }
+      if (method === 'GET') return fulfill(state)
+      const revision = String(Number(state.revision) + 1)
+      if (method === 'DELETE') {
+        watchHistory.set(videoId, { revision, progress: null })
+        return fulfill(null)
+      }
+      if (request.postDataJSON().revision !== state.revision) {
+        return route.fulfill({ status: 409, json: { success: false, errorMsg: '观看进度已变化' } })
+      }
+      watchHistory.set(videoId, { revision, progress: request.postDataJSON().progress })
+      return fulfill(revision)
     }
     if (path === '/api/video/77') return fulfill({
       id: 77, title: '测试作品', description: '浏览器流程', coverUrl: '', duration: 2, categoryId: 8, tags: ['test'],
@@ -324,8 +353,9 @@ test('upload draft restores text and the original transcode task after leaving t
   await expect(page.getByRole('button', { name: '选择视频' })).toBeVisible()
 })
 
-test('watch history survives a reload and resumes real media before a record is deleted', async ({ page }) => {
-  await mockGateway(page)
+test('watch history resumes across browser contexts and deletion rejects a stale player', async ({ page, browser, baseURL }) => {
+  const history: MockHistory = new Map()
+  await mockGateway(page, { watchHistory: history })
   await login(page, '/history')
   await expect(page.getByText('还没有观看记录')).toBeVisible()
 
@@ -333,31 +363,53 @@ test('watch history survives a reload and resumes real media before a record is 
   const video = page.locator('video')
   await video.evaluate(element => { (element as HTMLVideoElement).playbackRate = 0.5 })
   await expect.poll(() => video.evaluate(element => (element as HTMLVideoElement).currentTime)).toBeGreaterThan(0.3)
-  const position = await video.evaluate(element => {
+  const position = await video.evaluate(async element => {
     const player = element as HTMLVideoElement
+    player.pause()
+    const seeked = new Promise<void>(resolve => player.addEventListener('seeked', () => resolve(), { once: true }))
+    player.currentTime = 0.65
+    await seeked
+    await player.play()
     player.pause()
     return player.currentTime
   })
 
-  await page.getByRole('link', { name: '观看历史' }).click()
-  await expect(page).toHaveURL(/\/history$/)
-  await page.reload()
-  await expect(page.getByText(/继续观看/)).toBeVisible()
-  await page.evaluate(() => {
-    document.addEventListener('seeked', event => {
-      if (event.target instanceof HTMLVideoElement) {
-        document.body.dataset.resumedAt = String(event.target.currentTime)
-      }
-    }, { capture: true, once: true })
-  })
-  await page.getByRole('link', { name: '测试作品', exact: true }).click()
-  await expect.poll(() => page.locator('body').getAttribute('data-resumed-at')).not.toBeNull()
-  const resumedAt = Number(await page.locator('body').getAttribute('data-resumed-at'))
-  expect(resumedAt).toBeCloseTo(position, 1)
+  await expect.poll(() => history.get(77)?.progress?.positionMs ?? 0).toBeGreaterThanOrEqual(Math.round(position * 1000))
+  const otherDevice = await browser.newContext({ baseURL })
+  try {
+    const otherPage = await otherDevice.newPage()
+    await mockGateway(otherPage, { watchHistory: history })
+    await login(otherPage, '/history')
+    await expect(otherPage.getByText(/^继续观看 ·/)).toBeVisible()
+    await otherPage.evaluate(() => {
+      document.addEventListener('seeked', event => {
+        if (event.target instanceof HTMLVideoElement) {
+          document.body.dataset.resumedAt = String(event.target.currentTime)
+          event.target.pause()
+        }
+      }, { capture: true, once: true })
+    })
+    await otherPage.getByRole('link', { name: '测试作品', exact: true }).click()
+    await expect.poll(() => otherPage.locator('body').getAttribute('data-resumed-at')).not.toBeNull()
+    expect(Number(await otherPage.locator('body').getAttribute('data-resumed-at'))).toBeCloseTo(position, 1)
+    await otherPage.getByRole('link', { name: '观看历史' }).click()
+    await otherPage.getByRole('button', { name: '删除记录' }).click()
+    await expect(otherPage.getByText('还没有观看记录')).toBeVisible()
+  } finally {
+    await otherDevice.close()
+  }
 
+  await video.evaluate(async element => {
+    const player = element as HTMLVideoElement
+    const seeked = new Promise<void>(resolve => player.addEventListener('seeked', () => resolve(), { once: true }))
+    player.currentTime = 0.2
+    await seeked
+    await player.play()
+    player.pause()
+  })
+  await expect(page.getByText(/观看进度已在其他设备更新/)).toBeVisible()
+  expect(history.get(77)?.progress).toBeNull()
   await page.getByRole('link', { name: '观看历史' }).click()
-  await page.getByRole('button', { name: '删除记录' }).click()
-  await page.reload()
   await expect(page.getByText('还没有观看记录')).toBeVisible()
 
   await page.setViewportSize({ width: 390, height: 844 })

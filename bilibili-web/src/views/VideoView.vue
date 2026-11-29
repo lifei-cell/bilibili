@@ -17,6 +17,7 @@ const auth = useAuthStore()
 const videoEl = ref<HTMLVideoElement>()
 const detail = ref<VideoDetail>()
 const playbackHistory = usePlaybackHistory(videoEl, detail, computed(() => auth.user?.id))
+const playbackHistoryNotice = playbackHistory.notice
 const playInfo = ref<VideoPlay>()
 const comments = ref<CommentItem[]>([])
 const danmus = ref<DanmuItem[]>([])
@@ -129,6 +130,7 @@ async function load() {
   try {
     const [detailResult, playResult, commentResult, danmuResult] = await Promise.all([
       videoApi.detail(videoId.value), videoApi.play(videoId.value), fetchComments(videoId.value), danmuApi.list(videoId.value),
+      playbackHistory.prepare(videoId.value),
     ])
     if (currentLoad !== loadGeneration) return
     detail.value = detailResult.data
@@ -343,6 +345,7 @@ onBeforeUnmount(() => { danmuConnection?.dispose(); hls?.destroy() })
             ></video>
             <div class="danmu-layer" aria-hidden="true"><span v-for="(item, index) in danmus.slice(-8)" :key="item.id" :style="{ color: item.color || '#fff', top: `${12 + (index % 6) * 11}%`, animationDelay: `${index * .7}s` }">{{ item.content }}</span></div>
           </div>
+          <p v-if="playbackHistoryNotice" role="status">{{ playbackHistoryNotice }}</p>
           <div class="player-bar">
             <form @submit.prevent="sendDanmu"><input v-model="danmuColor" type="color" title="弹幕颜色" /><input v-model="danmuText" maxlength="100" placeholder="发一条友善的弹幕吧" /><button :disabled="actionLoading === 'danmu'">发送</button></form>
             <select :value="selectedQuality" @change="changeQuality(($event.target as HTMLSelectElement).value)"><option v-for="item in playInfo.qualities" :key="item.quality" :value="item.quality">{{ item.quality }}</option></select>
