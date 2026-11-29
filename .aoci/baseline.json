@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-18T15:31:50Z",
-  "updated_at": "2026-11-29T01:15:06Z",
+  "updated_at": "2026-11-29T01:26:08Z",
   "files": {
     ".env.prod.example": {
       "role": "index",
@@ -71,9 +71,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "588c700b2dafaf7194ef3bee9b300b55d416d587dcea561595bdc9320d3271b3",
-      "size": 148536,
-      "normalized_sha256": "588c700b2dafaf7194ef3bee9b300b55d416d587dcea561595bdc9320d3271b3"
+      "sha256": "536da80caaf0718cd496431abd163098e32cbd19b139fe8fc99691a15d5cdb98",
+      "size": 149031,
+      "normalized_sha256": "536da80caaf0718cd496431abd163098e32cbd19b139fe8fc99691a15d5cdb98"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -2741,15 +2741,21 @@
     },
     "bilibili-web/e2e/journey.real.spec.ts": {
       "role": "observe",
-      "sha256": "14c660cb4b7d7ac0bb7ac842e9d7bf77476f78230e99a2e02ad53346593dcb05",
-      "size": 7654,
-      "normalized_sha256": "14c660cb4b7d7ac0bb7ac842e9d7bf77476f78230e99a2e02ad53346593dcb05"
+      "sha256": "fdcb9a5c940816f22721dcc279e6b9bb68229cdcfdd643cd534333f2b0a86ce8",
+      "size": 7371,
+      "normalized_sha256": "fdcb9a5c940816f22721dcc279e6b9bb68229cdcfdd643cd534333f2b0a86ce8"
     },
     "bilibili-web/e2e/journey.spec.ts": {
       "role": "observe",
       "sha256": "0e0f31c76ba5a420703da2c505ba82f2de85ef29c64742aa48dd80acf9f0c507",
       "size": 28224,
       "normalized_sha256": "0e0f31c76ba5a420703da2c505ba82f2de85ef29c64742aa48dd80acf9f0c507"
+    },
+    "bilibili-web/e2e/realWatchHistory.ts": {
+      "role": "index",
+      "sha256": "2a4f959fd9ef269a0754b8d5185db149bc273ed468ad0a12c7386e25550ee807",
+      "size": 4627,
+      "normalized_sha256": "2a4f959fd9ef269a0754b8d5185db149bc273ed468ad0a12c7386e25550ee807"
     },
     "bilibili-web/eslint.config.js": {
       "role": "index",

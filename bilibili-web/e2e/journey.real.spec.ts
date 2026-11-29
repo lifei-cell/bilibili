@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { APIResponse } from '@playwright/test'
+import { loginCreator, verifyRealWatchHistory } from './realWatchHistory'
 
 async function result(response: APIResponse) {
   expect(response.ok(), `HTTP ${response.status()} ${response.url()}`).toBeTruthy()
@@ -9,7 +10,7 @@ async function result(response: APIResponse) {
 }
 
 // Uses only real HTTP, WebSocket and media responses. Run against an isolated demo stack.
-test('real upload → reject → author resubmits → approve → search, play and comment', async ({ page, request }, testInfo) => {
+test('real upload → moderation → search, comment and cross-device resume', async ({ page, request, browser, baseURL }, testInfo) => {
   const videoPath = process.env.E2E_VIDEO_PATH
   if (!videoPath) throw new Error('E2E_VIDEO_PATH must point to a fresh playable test video')
   const title = `browser-e2e-${Date.now()}`
@@ -24,16 +25,8 @@ test('real upload → reject → author resubmits → approve → search, play a
     if (path.startsWith('/api/')) network.push(`${response.status()} ${response.request().method()} ${path}`)
   })
   try {
-    await page.goto('/upload')
-    await expect(page).toHaveURL(/\/auth\?redirect=/)
-    await page.getByPlaceholder('请输入用户名').fill(process.env.E2E_USERNAME || 'demo_alice')
-    await page.getByPlaceholder('至少 8 位字符').fill(process.env.E2E_PASSWORD || 'Demo@123')
-    const loginResponse = page.waitForResponse(response => response.url().endsWith('/api/user/login'))
-    await page.locator('.submit-button').click()
-    const login = await (await loginResponse).json()
-    expect(login.success).toBe(true)
-    creatorToken = login.data.token
-    await expect(page).toHaveURL(/\/upload$/)
+    const creator = await loginCreator(page, '/upload')
+    creatorToken = creator.token
 
     await page.locator('input[type=file]').setInputFiles(videoPath)
     await page.getByPlaceholder('用一个好标题吸引观众').fill(title)
@@ -49,7 +42,7 @@ test('real upload → reject → author resubmits → approve → search, play a
     const published = await (await publishedResponse).json()
     expect(published.success).toBe(true)
     videoId = published.data.videoId
-    expect(videoId).toBeTruthy()
+    if (!videoId) throw new Error('Video publication must return a video ID')
     await expect(page.getByText('作品已提交审核', { exact: false })).toBeVisible()
     expect((await request.get('/api/creator/submissions')).status()).toBe(401)
 
@@ -117,6 +110,7 @@ test('real upload → reject → author resubmits → approve → search, play a
     await expect(page.locator('.comment-list').getByText(comment, { exact: true })).toBeVisible()
     await page.reload()
     await expect(page.locator('.comment-list').getByText(comment, { exact: true })).toBeVisible()
+    await verifyRealWatchHistory(page, browser, request, baseURL, creator, { id: videoId, title: approvedTitle })
   } finally {
     await testInfo.attach('api-log', { body: network.join('\n'), contentType: 'text/plain' })
     // The runner owns the isolated stack; remove public business data even on assertion failure.

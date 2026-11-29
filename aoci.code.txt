@@ -943,3 +943,6 @@ NotificationMapper.xml[PD7T]: F:按账号从可见回复和本人投稿审核日
 VideoCounter.java[CR5T]: F:集中定义播放量和弹幕量的Redis待处理键、字段与MySQL增量语句 | R:database://bilibili-mysql/bilibili/video_stats | A:VIEWS,DANMU,pendingKey,redisField | S:两个计数共享视频统计Hash，各自拥有独立字段和待处理集合，沿用旧版键名
 VideoCounterBatchRepository.java[PR7T]: F:按固定批次身份幂等提交播放量或弹幕量的数据库增量 | R:code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounter.java,code:bilibili-common/src/main/resources/db/migration/V14__video_counter_batch_receipts.sql,database://bilibili-mysql/bilibili/video_stats | A:apply | S:回执插入与统计更新在同一个独立事务。重复主键直接返回，统计行缺失则回滚回执，使该批次能重试
 VideoCounterSync.java[MR8T]: F:固定Redis计数批次，调用MySQL幂等写入后确认批次并删除详情缓存 | R:code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounter.java,code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounterBatchRepository.java | A:synchronize | S:Lua原子移出实时增量并保存批次身份，未确认前始终复用它。只有当前批次的确认可以删除快照。新到增量留在实时字段并保留待处理标记
+
+===/<repository>/bilibili-web/e2e/===
+realWatchHistory.ts[TU5S]: F:通过真实浏览器会话验证账号续播、删除同步及迟到进度拒绝 | R:code:bilibili-web/playwright.real.config.ts,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchHistoryController.java | A:loginCreator,verifyRealWatchHistory | S:两个独立浏览器上下文通过真实登录和HLS播放。续播位置与服务端保存值比较，删除后原播放器提交必须返回409
