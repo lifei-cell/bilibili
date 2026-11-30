@@ -16,6 +16,8 @@ public interface NotificationMapper {
 
     long countUnread(@Param("userId") long userId);
 
+    void markAllRead(@Param("userId") long userId);
+
     void markReplyRead(@Param("userId") long userId, @Param("sourceId") long sourceId);
 
     void markReviewRead(@Param("userId") long userId, @Param("sourceId") long sourceId);

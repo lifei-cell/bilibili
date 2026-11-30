@@ -25,17 +25,26 @@ export const useNotificationStore = defineStore('notifications', () => {
     }
   }
 
-  async function markRead(type: NotificationType, id: number) {
-    if (!auth.user) return false
+  async function persistRead(write: (userId: number, signal: AbortSignal) => Promise<unknown>) {
+    const userId = auth.user?.id
+    if (userId == null) return false
     const { signal } = session
     try {
-      await userApi.markNotificationRead(type, id, signal)
+      await write(userId, signal)
       if (signal.aborted) return false
       void refreshUnread()
       return true
     } catch {
       return false
     }
+  }
+
+  function markRead(type: NotificationType, id: number) {
+    return persistRead((_, signal) => userApi.markNotificationRead(type, id, signal))
+  }
+
+  function markAllRead() {
+    return persistRead(userApi.markAllNotificationsRead)
   }
 
   watch(() => auth.user?.id, () => {
@@ -46,5 +55,5 @@ export const useNotificationStore = defineStore('notifications', () => {
     void refreshUnread()
   }, { immediate: true, flush: 'sync' })
 
-  return { unreadCount, refreshUnread, markRead }
+  return { unreadCount, refreshUnread, markRead, markAllRead }
 })

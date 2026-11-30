@@ -55,7 +55,12 @@ test.afterEach(async ({ page }, testInfo) => {
   }
 })
 
-async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draftRecovery?: boolean; watchHistory?: MockHistory } = {}) {
+async function mockGateway(page: Page, options: {
+  chunkRecovery?: boolean
+  draftRecovery?: boolean
+  watchHistory?: MockHistory
+  failFirstReadAll?: boolean
+} = {}) {
   const playableVideo = await readFile(new URL('./fixtures/black-2s.webm', import.meta.url))
   let loggedIn = false
   let refreshCount = 0
@@ -65,6 +70,7 @@ async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draft
   let transcodeCount = 0
   let followingHeadCount = 0
   let followingTailCount = 0
+  let readAllCount = 0
   const readNotifications = new Set<string>()
   const submissions: unknown[] = []
   const watchHistory: MockHistory = options.watchHistory ?? new Map()
@@ -168,6 +174,15 @@ async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draft
     if (path === '/api/danmu/send') return fulfill({ danmuId: 99 })
     if (path === '/api/video/list' || path === '/api/video/user/11' || path === '/api/search/hot') return fulfill([])
     if (path === '/api/user/notifications/unread-count') return fulfill(2 - readNotifications.size)
+    if (method === 'PUT' && path === '/api/user/notifications/read-all') {
+      expect(request.headers()['x-notification-account']).toBe(String(user.id))
+      if (++readAllCount === 1 && options.failFirstReadAll) {
+        return route.fulfill({ status: 503, json: { success: false, errorMsg: '暂时无法标记已读' } })
+      }
+      readNotifications.add('/api/user/notifications/reply/500/read')
+      readNotifications.add('/api/user/notifications/review/501/read')
+      return fulfill(null)
+    }
     if (method === 'PUT' && /^\/api\/user\/notifications\/(reply\/500|review\/501)\/read$/.test(path)) {
       readNotifications.add(path)
       return fulfill(null)
@@ -520,6 +535,30 @@ test('opening notifications clears unread badges and focuses the matching reply 
   await page.getByRole('button', { name: '导航菜单' }).click()
   await page.getByRole('link', { name: '查看全部投稿' }).click()
   await expect(page.getByRole('heading', { name: '没有符合条件的投稿' })).toBeVisible()
+})
+
+test('marking all notifications read updates both tabs and the unread badge after retry', async ({ page }) => {
+  await mockGateway(page, { failFirstReadAll: true })
+  await login(page, '/notifications')
+  const markAll = page.getByRole('button', { name: '全部标为已读' })
+  const unread = page.getByText('未读', { exact: true })
+  await expect(unread).toBeVisible()
+  const badge = page.getByRole('link', { name: '站内消息，2 条未读' })
+  await expect(badge).toBeVisible()
+
+  await markAll.click()
+  await expect(page.getByRole('alert')).toHaveText('标记已读失败，请重试')
+  await expect(unread).toBeVisible()
+  await expect(badge).toBeVisible()
+
+  await markAll.click()
+  await expect(page.getByRole('link', { name: '站内消息', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '小林 回复了你', exact: true })).toBeVisible()
+  await expect(unread).toHaveCount(0)
+  await page.getByRole('button', { name: '投稿审核' }).click()
+  await expect(page.getByRole('heading', { name: '投稿审核未通过', exact: true })).toBeVisible()
+  await expect(unread).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
 test('creator analytics shows own trend and rebuilds without a selectable identity', async ({ page }) => {

@@ -15,7 +15,10 @@ const items = ref<NotificationItem[]>([])
 const nextCursor = ref<NotificationCursor | null>(null)
 const loading = ref(false)
 const error = ref('')
+const markingAll = ref(false)
+const markAllError = ref('')
 let request: AbortController | undefined
+let bulkRequest: Promise<boolean> | undefined
 
 async function load(cursor?: NotificationCursor) {
   if (request || !auth.user) return
@@ -49,17 +52,41 @@ async function markOpened(item: NotificationItem) {
   if (!item.read && await notifications.markRead(type.value, item.id)) item.read = true
 }
 
-watch([type, () => auth.user?.id], ([, userId]) => {
+function reload() {
   request?.abort()
   request = undefined
   items.value = []
   nextCursor.value = null
   loading.value = false
   error.value = ''
-  if (userId) void load()
-}, { immediate: true })
+  void load()
+}
 
-onBeforeUnmount(() => request?.abort())
+async function markAllRead() {
+  if (bulkRequest) return
+  markingAll.value = true
+  markAllError.value = ''
+  const operation = notifications.markAllRead()
+  bulkRequest = operation
+  const success = await operation
+  if (bulkRequest !== operation) return
+  bulkRequest = undefined
+  markingAll.value = false
+  if (success) reload()
+  else markAllError.value = '标记已读失败，请重试'
+}
+
+watch([type, () => auth.user?.id], reload, { immediate: true })
+watch(() => auth.user?.id, () => {
+  bulkRequest = undefined
+  markingAll.value = false
+  markAllError.value = ''
+}, { flush: 'sync' })
+
+onBeforeUnmount(() => {
+  request?.abort()
+  bulkRequest = undefined
+})
 </script>
 
 <template>
@@ -69,18 +96,24 @@ onBeforeUnmount(() => request?.abort())
       <RouterLink class="primary-button" :to="{ name: 'auth', query: { redirect: '/notifications' } }">重新登录</RouterLink>
     </div>
     <template v-else>
-      <div class="messages-tabs" role="group" aria-label="消息类型">
-        <button
-          v-for="(label, key) in labels"
-          :key="key"
-          type="button"
-          class="soft-button"
-          :aria-pressed="type === key"
-          @click="type = key"
-        >
-          {{ label }}
+      <div class="messages-toolbar">
+        <div class="messages-tabs" role="group" aria-label="消息类型">
+          <button
+            v-for="(label, key) in labels"
+            :key="key"
+            type="button"
+            class="soft-button"
+            :aria-pressed="type === key"
+            @click="type = key"
+          >
+            {{ label }}
+          </button>
+        </div>
+        <button type="button" class="soft-button" :disabled="markingAll" @click="markAllRead">
+          {{ markingAll ? '正在标记…' : '全部标为已读' }}
         </button>
       </div>
+      <p v-if="markAllError" class="error-banner" role="alert">{{ markAllError }}</p>
       <p v-if="loading && !items.length" role="status">正在加载消息…</p>
       <div v-if="error" class="error-banner" role="alert">
         {{ error }} <button v-if="!items.length" type="button" class="soft-button" @click="load()">重试</button>
@@ -112,7 +145,8 @@ onBeforeUnmount(() => request?.abort())
 </template>
 
 <style scoped>
-.messages-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+.messages-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px; }
+.messages-tabs { display: flex; gap: 8px; }
 .messages-tabs [aria-pressed=true] { color: var(--pink); background: var(--pink-soft); }
 .message-item { padding: 16px; background: white; border: 1px solid var(--line); border-radius: 12px; }
 .message-item--unread { border-inline-start: 3px solid var(--pink); }

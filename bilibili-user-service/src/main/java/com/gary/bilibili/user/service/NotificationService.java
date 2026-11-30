@@ -6,6 +6,8 @@ import com.gary.bilibili.user.mapper.NotificationMapper;
 import com.gary.bilibili.user.vo.NotificationItemVO;
 import com.gary.bilibili.user.vo.NotificationPageVO;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -37,6 +39,11 @@ public class NotificationService {
 
     public long countUnread() {
         return mapper.countUnread(StpUtil.getLoginIdAsLong());
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void markAllRead(long userId) {
+        mapper.markAllRead(userId);
     }
 
     public void markRead(String type, long sourceId) {

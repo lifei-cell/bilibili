@@ -195,6 +195,8 @@ class UserApiIT {
         assertThat(getNotifications("?type=reply", jsonHeaders()).getStatusCode().value()).isEqualTo(401);
         assertThat(getNotifications("/unread-count", jsonHeaders()).getStatusCode().value()).isEqualTo(401);
         assertThat(markNotificationRead("reply", 7203, jsonHeaders()).getStatusCode().value()).isEqualTo(401);
+        assertThat(markAllNotificationsRead(userId, jsonHeaders()).getStatusCode().value()).isEqualTo(401);
+        assertThat(markAllNotificationsRead(7010, headers).getStatusCode().value()).isEqualTo(409);
         assertUnreadCount(headers, 3);
         var firstResponse = getNotifications("?type=reply&size=1", headers);
         assertThat(firstResponse.getHeaders().getCacheControl()).isEqualTo("no-store");
@@ -216,19 +218,34 @@ class UserApiIT {
 
         assertThat(markNotificationRead("reply", 7203, headers).getBody().path("success").asBoolean()).isTrue();
         assertThat(markNotificationRead("reply", 7203, headers).getBody().path("success").asBoolean()).isTrue();
-        assertThat(markNotificationRead("review", 7203, headers).getBody().path("success").asBoolean()).isTrue();
         assertThat(markNotificationRead("reply", 7204, headers).getBody().path("success").asBoolean()).isTrue();
         assertThat(markNotificationRead("review", 7204, headers).getBody().path("success").asBoolean()).isTrue();
         assertThat(markNotificationRead("review", 7205, headers).getBody().path("success").asBoolean()).isTrue();
         assertThat(markNotificationRead("other", 7203, headers).getBody().path("success").asBoolean()).isFalse();
-        assertThat(jdbcTemplate.queryForList("""
-                select notification_type from user_notification_read where user_id = ? order by notification_type
-                """, String.class, userId)).containsExactly("reply", "review");
-        assertUnreadCount(headers, 1);
+        assertUnreadCount(headers, 2);
         JsonNode readReplies = getNotifications("?type=reply", headers).getBody().at("/data/items");
         assertThat(readReplies.at("/0/read").asBoolean()).isTrue();
         assertThat(readReplies.at("/1/read").asBoolean(true)).isFalse();
+        assertThat(getNotifications("?type=review", headers).getBody().at("/data/items/0/read").asBoolean(true)).isFalse();
+
+        assertThat(markAllNotificationsRead(userId, headers).getBody().path("success").asBoolean()).isTrue();
+        assertThat(markAllNotificationsRead(userId, headers).getBody().path("success").asBoolean()).isTrue();
+        assertThat(jdbcTemplate.queryForList("""
+                select concat(notification_type, ':', source_id)
+                from user_notification_read where user_id = ? order by notification_type, source_id
+                """, String.class, userId)).containsExactly("reply:7202", "reply:7203", "review:7203");
+        assertThat(jdbcTemplate.queryForObject("select count(*) from user_notification_read where user_id = 7010",
+                Long.class)).isZero();
+        assertUnreadCount(headers, 0);
         assertThat(getNotifications("?type=review", headers).getBody().at("/data/items/0/read").asBoolean()).isTrue();
+        assertThat(getNotifications("?type=reply&beforeTime=2026-11-25T10:00:00&beforeId=7203", headers)
+                .getBody().at("/data/items/0/read").asBoolean()).isTrue();
+
+        jdbcTemplate.update("""
+                insert into comment (id, video_id, user_id, parent_id, reply_to_id, content, status)
+                values (7211, 7101, 7010, 7201, 0, '后来收到的新回复', 0)
+                """);
+        assertUnreadCount(headers, 1);
 
         jdbcTemplate.update("update video set status = 3 where id = 7101");
         var offline = getNotifications("?type=reply", headers);
@@ -279,6 +296,14 @@ class UserApiIT {
     private ResponseEntity<JsonNode> markNotificationRead(String type, long id, HttpHeaders headers) {
         return restTemplate.exchange("/api/user/notifications/{type}/{id}/read", HttpMethod.PUT,
                 new HttpEntity<>(headers), JsonNode.class, type, id);
+    }
+
+    private ResponseEntity<JsonNode> markAllNotificationsRead(long expectedAccount, HttpHeaders headers) {
+        HttpHeaders requestHeaders = new HttpHeaders();
+        requestHeaders.addAll(headers);
+        requestHeaders.set("X-Notification-Account", Long.toString(expectedAccount));
+        return restTemplate.exchange("/api/user/notifications/read-all", HttpMethod.PUT,
+                new HttpEntity<>(requestHeaders), JsonNode.class);
     }
 
     private void assertUnreadCount(HttpHeaders headers, long count) {

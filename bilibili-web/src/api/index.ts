@@ -25,6 +25,11 @@ export const userApi = {
     apiRequest<number>({ method: 'GET', url: '/user/notifications/unread-count', signal }),
   markNotificationRead: (type: NotificationType, id: number, signal: AbortSignal) =>
     apiRequest<void>({ method: 'PUT', url: `/user/notifications/${type}/${id}/read`, signal }),
+  markAllNotificationsRead: (userId: number, signal: AbortSignal) =>
+    apiRequest<void>({
+      method: 'PUT', url: '/user/notifications/read-all',
+      headers: { 'X-Notification-Account': String(userId) }, signal,
+    }),
   updateProfile: (data: Partial<Pick<CurrentUser, 'nickname' | 'avatar' | 'gender' | 'birthday' | 'signature'>>) =>
     apiRequest<void>({ method: 'PUT', url: '/user/profile', data }),
 }

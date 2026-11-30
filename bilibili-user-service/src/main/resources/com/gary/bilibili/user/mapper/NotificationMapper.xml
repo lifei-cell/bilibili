@@ -73,6 +73,26 @@
              + (select count(*) <include refid="reviewSource"/> and not exists <include refid="reviewReceipt"/>)
     </select>
 
+    <insert id="markAllRead">
+        insert into user_notification_read (user_id, notification_type, source_id)
+        <include refid="replyThreads"/>,
+        visible_notifications as (
+            select 'reply' as notification_type, r.id as source_id
+            <include refid="replySource"/>
+            union all
+            select 'review', a.id
+            <include refid="reviewSource"/>
+        )
+        select #{userId}, n.notification_type, n.source_id
+        from visible_notifications n
+        left join user_notification_read receipt
+            on receipt.user_id = #{userId} and receipt.notification_type = n.notification_type
+            and receipt.source_id = n.source_id
+        where receipt.user_id is null
+        order by n.notification_type, n.source_id
+        on duplicate key update source_id = user_notification_read.source_id
+    </insert>
+
     <insert id="markReplyRead">
         insert into user_notification_read (user_id, notification_type, source_id)
         <include refid="replyThreads"/>
