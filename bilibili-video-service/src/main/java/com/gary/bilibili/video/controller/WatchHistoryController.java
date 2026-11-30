@@ -6,6 +6,8 @@ import com.gary.bilibili.video.dto.WatchHistoryRequests;
 import com.gary.bilibili.video.service.WatchHistoryService;
 import com.gary.bilibili.video.vo.WatchHistoryVO;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -29,8 +31,11 @@ public class WatchHistoryController {
     }
 
     @GetMapping
-    public ResponseEntity<Result<List<WatchHistoryVO.Entry>>> recent(@RequestHeader(ACCOUNT_HEADER) long account) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Result.ok(history.recent(account(account))));
+    public ResponseEntity<Result<List<WatchHistoryVO.Entry>>> recent(@RequestHeader(ACCOUNT_HEADER) long account,
+            @RequestParam(defaultValue = "false") boolean unfinished,
+            @RequestParam(defaultValue = "100") @Min(1) @Max(100) int limit) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(Result.ok(history.recent(account(account), unfinished, limit)));
     }
 
     @GetMapping("/{videoId}")

@@ -24,8 +24,8 @@ const accountHeader = (userId: number) => ({ 'X-Watch-History-Account': String(u
 const pendingWrites = new Map<number, Set<Promise<void>>>()
 
 export const watchHistoryApi = {
-  list: (userId: number, signal: AbortSignal) =>
-    apiRequest<WatchHistoryEntry[]>({ method: 'GET', url: path, headers: accountHeader(userId), signal }),
+  list: (userId: number, signal: AbortSignal, params?: { unfinished: boolean; limit: number }) =>
+    apiRequest<WatchHistoryEntry[]>({ method: 'GET', url: path, headers: accountHeader(userId), signal, params }),
   state: (userId: number, videoId: number) =>
     apiRequest<WatchHistoryState>({ method: 'GET', url: `${path}/${videoId}`, headers: accountHeader(userId), timeout: 3000 }),
   save: (userId: number, videoId: number, revision: string, progress: WatchProgress) =>

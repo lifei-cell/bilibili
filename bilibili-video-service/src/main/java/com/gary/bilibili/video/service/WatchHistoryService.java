@@ -19,8 +19,8 @@ public class WatchHistoryService {
         this.repository = repository;
     }
 
-    public List<WatchHistoryVO.Entry> recent(long userId) {
-        return repository.recent(userId);
+    public List<WatchHistoryVO.Entry> recent(long userId, boolean unfinished, int limit) {
+        return repository.recent(userId, unfinished, limit);
     }
 
     public WatchHistoryVO.State find(long userId, long videoId) {

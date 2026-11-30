@@ -49,7 +49,7 @@ class WatchHistoryMySqlIT {
         Flyway.configure().dataSource(source).load().migrate();
         jdbc = new JdbcTemplate(source);
         history = new WatchHistoryService(new WatchHistoryRepository(jdbc));
-        for (long id : List.of(101L, 102L, 103L, 104L)) {
+        for (long id : List.of(101L, 102L, 103L, 104L, 105L, 106L, 107L)) {
             jdbc.update("insert into video (id, user_id, title, file_md5, status) values (?, 3, ?, 'source', 1)",
                     id, "视频 " + id);
         }
@@ -58,7 +58,7 @@ class WatchHistoryMySqlIT {
     @BeforeEach
     void reset() {
         jdbc.update("delete from user_watch_history");
-        jdbc.update("update video set status = 1 where id between 101 and 104");
+        jdbc.update("update video set status = 1, deleted = 0 where id between 101 and 107");
     }
 
     @Test
@@ -107,14 +107,46 @@ class WatchHistoryMySqlIT {
         var legacy = List.of(legacy(102), legacy(104), legacy(103), legacy(101));
         history.importLegacy(11, legacy);
         history.importLegacy(11, legacy);
-        assertThat(history.recent(11)).extracting(WatchHistoryVO.Entry::videoId).containsExactly(101L, 104L, 103L);
+        assertThat(history.recent(11, false, 100)).extracting(WatchHistoryVO.Entry::videoId).containsExactly(101L, 104L, 103L);
         assertThat(history.find(11, 101).progress().positionMs()).isEqualTo(9_000);
         assertThat(history.find(11, 102).progress()).isNull();
         String revision = history.find(11, 104).revision();
         jdbc.update("update video set status = 3 where id = 104");
-        assertThat(history.recent(11)).extracting(WatchHistoryVO.Entry::videoId).containsExactly(101L, 103L);
+        assertThat(history.recent(11, false, 100)).extracting(WatchHistoryVO.Entry::videoId).containsExactly(101L, 103L);
         assertThat(history.find(11, 104).progress()).isNull();
         assertThat(history.save(11, 104, new WatchHistoryRequests.Update(revision, progress(4_000)))).isEmpty();
+    }
+
+    @Test
+    void selectsResumableVideosBeforeLimitingAndKeepsFullHistoryAvailable() throws Exception {
+        var records = List.of(progress(800), progress(10_000), new WatchHistoryRequests.Progress(30_000, 30_000, true),
+                progress(0), progress(30_000), progress(500), progress(700));
+        for (int index = 0; index < records.size(); index++) {
+            history.save(11, 101 + index, new WatchHistoryRequests.Update("0", records.get(index))).orElseThrow();
+        }
+        history.save(22, 103, new WatchHistoryRequests.Update("0", progress(5_000))).orElseThrow();
+        jdbc.update("update user_watch_history set updated_at = timestampadd(second, video_id, '2026-11-01')");
+        jdbc.update("update video set status = 3 where id = 106");
+        jdbc.update("update video set deleted = 1 where id = 107");
+
+        var mvc = MockMvcBuilders.standaloneSetup(new WatchHistoryController(history))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        try (var login = mockStatic(StpUtil.class)) {
+            login.when(StpUtil::getLoginIdAsLong).thenReturn(11L);
+            mvc.perform(get(HISTORY).header(ACCOUNT, 11).param("unfinished", "true").param("limit", "2"))
+                    .andExpect(header().string("Cache-Control", "no-store"))
+                    .andExpect(jsonPath("$.data.length()").value(2))
+                    .andExpect(jsonPath("$.data[0].videoId").value(102))
+                    .andExpect(jsonPath("$.data[1].videoId").value(101))
+                    .andExpect(jsonPath("$.data[0].progress.positionMs").value(10_000));
+            mvc.perform(get(HISTORY).header(ACCOUNT, 11).param("unfinished", "true").param("limit", "1"))
+                    .andExpect(jsonPath("$.data.length()").value(1))
+                    .andExpect(jsonPath("$.data[0].videoId").value(102));
+            mvc.perform(get(HISTORY).header(ACCOUNT, 11))
+                    .andExpect(jsonPath("$.data.length()").value(5))
+                    .andExpect(jsonPath("$.data[0].videoId").value(105))
+                    .andExpect(jsonPath("$.data[2].progress.completed").value(true));
+        }
     }
 
     @Test

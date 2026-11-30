@@ -20,7 +20,7 @@ public class WatchHistoryRepository {
         this.jdbc = jdbc;
     }
 
-    public List<WatchHistoryVO.Entry> recent(long userId) {
+    public List<WatchHistoryVO.Entry> recent(long userId, boolean unfinished, int limit) {
         return jdbc.query("""
                 select v.id, v.title, coalesce(v.cover_url, '') as cover_url,
                        coalesce(u.nickname, '') as author_name, h.position_ms, h.duration_ms, h.completed
@@ -28,10 +28,11 @@ public class WatchHistoryRepository {
                 join video v on v.id = h.video_id and v.status = 1 and v.deleted = 0
                 left join sys_user u on u.id = v.user_id
                 where h.user_id = ? and h.duration_ms > 0
+                  and (? = false or (h.completed = false and h.position_ms > 0 and h.position_ms < h.duration_ms))
                 order by h.updated_at desc, h.video_id desc
-                limit 100
+                limit ?
                 """, (row, index) -> new WatchHistoryVO.Entry(row.getLong("id"), row.getString("title"),
-                row.getString("cover_url"), row.getString("author_name"), progress(row)), userId);
+                row.getString("cover_url"), row.getString("author_name"), progress(row)), userId, unfinished, limit);
     }
 
     public Optional<WatchHistoryVO.State> find(long userId, long videoId) {

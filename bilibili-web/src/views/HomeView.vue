@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { ArrowRight, Flame, Play, Sparkles } from 'lucide-vue-next'
 import { searchApi, videoApi } from '@/api'
+import ContinueWatchingShelf from '@/components/ContinueWatchingShelf.vue'
 import VideoCard from '@/components/VideoCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import type { VideoListItem } from '@/types/api'
@@ -67,6 +68,8 @@ onMounted(async () => {
     </section>
 
     <div class="page-shell">
+      <ContinueWatchingShelf />
+
       <section id="categories" class="category-strip">
         <button :class="{ active: selectedCategory === undefined }" @click="selectedCategory = undefined">全部</button>
         <button v-for="item in categories" :key="item.id" :class="{ active: selectedCategory === item.id }" @click="selectedCategory = item.id">{{ item.name }}</button>

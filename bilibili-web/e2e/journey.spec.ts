@@ -114,8 +114,15 @@ async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draft
     if (path.startsWith('/api/video/history')) {
       expect(request.headers()['x-watch-history-account']).toBe(String(user.id))
       if (path === '/api/video/history') {
-        return fulfill([...watchHistory].flatMap(([videoId, state]) => state.progress
-          ? [{ videoId, title: '测试作品', coverUrl: '', authorName: 'Creator', progress: state.progress }] : []))
+        const params = new URL(request.url()).searchParams
+        const entries = [...watchHistory].flatMap(([videoId, state]) => {
+          const progress = state.progress
+          if (!progress) return []
+          if (params.get('unfinished') === 'true'
+            && (progress.completed || progress.positionMs <= 0 || progress.positionMs >= progress.durationMs)) return []
+          return [{ videoId, title: '测试作品', coverUrl: '', authorName: 'Creator', progress }]
+        })
+        return fulfill(entries.slice(0, Number(params.get('limit') || 100)))
       }
       if (path === '/api/video/history/import') {
         for (const item of request.postDataJSON().items as { videoId: number; progress: MockProgress }[]) {
@@ -357,9 +364,11 @@ test('upload draft restores text and the original transcode task after leaving t
   await expect(page.getByRole('button', { name: '选择视频' })).toBeVisible()
 })
 
-test('watch history resumes across browser contexts and deletion rejects a stale player', async ({ page, browser, baseURL }) => {
+test('home resumes across browser contexts and deleting history rejects a stale player', async ({ page, browser, baseURL }) => {
   const history: MockHistory = new Map()
   await mockGateway(page, { watchHistory: history })
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: '继续观看' })).toHaveCount(0)
   await login(page, '/history')
   await expect(page.getByText('还没有观看记录')).toBeVisible()
 
@@ -385,6 +394,9 @@ test('watch history resumes across browser contexts and deletion rejects a stale
     await mockGateway(otherPage, { watchHistory: history })
     await login(otherPage, '/history')
     await expect(otherPage.getByText(/^继续观看 ·/)).toBeVisible()
+    await otherPage.getByRole('link', { name: 'BiliCloud 首页' }).click()
+    const shelf = otherPage.getByRole('region', { name: '继续观看' })
+    await expect(shelf.getByRole('progressbar')).toHaveAttribute('value', String(history.get(77)?.progress?.positionMs))
     await otherPage.evaluate(() => {
       document.addEventListener('seeked', event => {
         if (event.target instanceof HTMLVideoElement) {
@@ -393,7 +405,7 @@ test('watch history resumes across browser contexts and deletion rejects a stale
         }
       }, { capture: true, once: true })
     })
-    await otherPage.getByRole('link', { name: '测试作品', exact: true }).click()
+    await shelf.getByRole('link', { name: '测试作品', exact: true }).click()
     await expect.poll(() => otherPage.locator('body').getAttribute('data-resumed-at')).not.toBeNull()
     expect(Number(await otherPage.locator('body').getAttribute('data-resumed-at'))).toBeCloseTo(position, 1)
     await otherPage.getByRole('link', { name: '观看历史' }).click()
@@ -417,7 +429,13 @@ test('watch history resumes across browser contexts and deletion rejects a stale
   await expect(page.getByText('还没有观看记录')).toBeVisible()
 
   await page.setViewportSize({ width: 390, height: 844 })
+  const shelfResponse = page.waitForResponse(response => {
+    const url = new URL(response.url())
+    return url.pathname === '/api/video/history' && url.searchParams.get('unfinished') === 'true'
+  })
   await page.getByRole('link', { name: 'BiliCloud 首页' }).click()
+  await shelfResponse
+  await expect(page.getByRole('region', { name: '继续观看' })).toHaveCount(0)
   await page.getByRole('button', { name: '导航菜单' }).click()
   await page.getByRole('link', { name: '观看历史' }).click()
   await expect(page.getByRole('heading', { name: '观看历史' })).toBeVisible()

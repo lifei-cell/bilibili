@@ -71,6 +71,10 @@ export async function verifyRealWatchHistory(
     expect(sameCreator.user.id).toBe(creator.user.id)
     const historyLink = second.getByRole('link', { name: video.title, exact: true })
     await expect(historyLink.getByText(/^继续观看 ·/)).toBeVisible()
+    await second.getByRole('link', { name: 'BiliCloud 首页' }).click()
+    const shelf = second.getByRole('region', { name: '继续观看' })
+    const resumeLink = shelf.getByRole('link', { name: video.title, exact: true })
+    await expect(resumeLink.getByRole('progressbar')).toHaveAttribute('value', String(Math.round(savedPosition * 1000)))
     await second.evaluate(() => {
       const captureResume = (event: Event) => {
         if (event.target instanceof HTMLVideoElement && event.target.currentTime > 0.25) {
@@ -81,7 +85,7 @@ export async function verifyRealWatchHistory(
       }
       document.addEventListener('seeked', captureResume, true)
     })
-    await historyLink.click()
+    await resumeLink.click()
     await expect.poll(() => second.locator('body').getAttribute('data-resumed-at')).not.toBeNull()
     const resumedAt = Number(await second.locator('body').getAttribute('data-resumed-at'))
     expect(Math.abs(resumedAt - savedPosition)).toBeLessThanOrEqual(0.15)
