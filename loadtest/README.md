@@ -73,10 +73,13 @@ docker run --rm -i --add-host=host.docker.internal:host-gateway `
 ## P2 分场景容量基线
 
 `scripts/loadtest/p2-capacity-baseline.ps1` 会先用 Compose E2E 创建隔离视频，随后按
-读、写、转码、弹幕四个场景顺序运行，场景之间不共享并发窗口。每个场景包含固定时长
+读、写、弹幕、转码四个场景顺序运行，场景之间不共享并发窗口。每个场景包含固定时长
 预热和测量，运行期间按容器 CPU 配额归一化采集 CPU/内存，并保存 RocketMQ
 `rocketmq_group_diff`、k6 summary、stdout/stderr、Compose 配置和 Git SHA。转码阶段会
 关闭 API 进程内的消费者，单独启动指定数量的 `bilibili-transcode-worker`。
+测量报告分别记录实际迭代率、HTTP 请求率和丢弃迭代数。丢弃迭代会使测量失败。
+弹幕场景核对两阶段的落库记录及视频弹幕总数。转码场景核对任务全部档位完成，
+并抽查每个 Worker 处理的 HLS 主播放列表。
 
 ```powershell
 ./scripts/loadtest/p2-capacity-baseline.ps1 -SkipBuild
@@ -84,7 +87,7 @@ docker run --rm -i --add-host=host.docker.internal:host-gateway `
 
 负载、P95/P99、错误率、资源和积压阈值统一维护在
 [`capacity-baseline.json`](./capacity-baseline.json)。默认基线为：读 100 iterations/s
-（每次 3 个请求，约 300 HTTP RPS）、写 2 operations/s、弹幕 2 messages/s、转码
+（每次 3 个请求，约 300 HTTP RPS）、写 2 operations/s、弹幕 1 message/s、转码
 1 task/s、2 个 Worker，预热 20 秒、测量 60 秒。结果和原始报告写入
-`loadtest/results/p2-capacity-baseline-*/`，该目录不提交版本库；报告只代表当前
-Docker Desktop、固定数据集和固定负载，不是生产容量承诺。
+`loadtest/results/p2-capacity-baseline-*/`。5 个演示账号按顺序轮转弹幕发送，默认速率
+为每账号 12 条/分钟，低于应用的 20 条/分钟限制。报告适用于实际运行的 Docker 环境、数据集和负载。

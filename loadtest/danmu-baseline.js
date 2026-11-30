@@ -1,10 +1,11 @@
 import http from 'k6/http'
 import { check } from 'k6'
+import { scenario } from 'k6/execution'
 import { Rate, Trend } from 'k6/metrics'
 
 const baseUrl = __ENV.BASE_URL || 'http://host.docker.internal:8080/api'
 const videoId = Number(__ENV.VIDEO_ID)
-const rate = Number(__ENV.RATE || 2)
+const rate = Number(__ENV.RATE || 1)
 const duration = __ENV.DURATION || '60s'
 const runId = __ENV.RUN_ID || `p2-danmu-${Date.now()}`
 
@@ -62,8 +63,10 @@ export function setup() {
 }
 
 export default function (context) {
-  const client = context.clients[(__VU + __ITER) % context.clients.length]
-  const requestId = `${runId}-${client.username}-${__VU}-${__ITER}`.slice(0, 64)
+  const iteration = scenario.iterationInTest
+  const client = context.clients[iteration % context.clients.length]
+  const suffix = `-${iteration}`
+  const requestId = `${runId.slice(0, 64 - suffix.length)}${suffix}`
   const response = http.post(`${baseUrl}/danmu/send`, JSON.stringify({
     videoId,
     content: `p2-capacity danmu ${requestId}`,

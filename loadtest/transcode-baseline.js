@@ -4,6 +4,7 @@ import { Rate, Trend } from 'k6/metrics'
 
 const baseUrl = __ENV.BASE_URL || 'http://host.docker.internal:8080/api'
 const rate = Number(__ENV.RATE || 1)
+const maxVus = Number(__ENV.MAX_VUS || 8)
 const duration = __ENV.DURATION || '60s'
 const timeoutSeconds = Number(__ENV.TRANSCODE_TIMEOUT_SECONDS || 180)
 const manifestText = __ENV.FIXTURES_MANIFEST
@@ -30,8 +31,8 @@ export const options = {
       rate,
       timeUnit: '1s',
       duration,
-      preAllocatedVUs: Math.max(2, rate * 2),
-      maxVUs: Number(__ENV.MAX_VUS || 8),
+      preAllocatedVUs: maxVus,
+      maxVUs: maxVus,
     },
   },
   thresholds: {
@@ -145,12 +146,12 @@ export default function (context) {
       headers: client.headers,
       tags: { endpoint: 'transcode-status' },
     })
-    const state = status.status === 200 ? status.json('data.status') : null
-    if (state === 'completed') {
+    const task = status.status === 200 ? status.json('data') : null
+    if (task?.status === 'completed' && task.renditionStatus === 'COMPLETED' && task.outputUrl) {
       completed = true
       break
     }
-    if (state === 'failed') break
+    if (task?.status === 'failed' || task?.renditionStatus === 'FAILED') break
     sleep(1)
   }
   const completionDuration = Date.now() - completionStartedAt

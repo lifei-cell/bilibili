@@ -47,6 +47,7 @@ if ($TranscodeWorkers -lt 1) { throw 'TranscodeWorkers must be at least 1' }
 
 . (Join-Path $repositoryRoot 'scripts/e2e/compose-helpers.ps1')
 . (Join-Path $PSScriptRoot 'capacity-common.ps1')
+. (Join-Path $PSScriptRoot 'capacity-convergence.ps1')
 Push-Location $repositoryRoot
 
 $p2ComposeFiles = @(
@@ -158,7 +159,10 @@ function Get-ScenarioMetricSummary {
         errorRate = Get-CapacityMetricValue -Summary $Summary -Metric 'http_req_failed' -ValueName 'rate'
         businessErrorRate = Get-CapacityMetricValue -Summary $Summary -Metric $businessMetric -ValueName 'rate'
         requestCount = Get-CapacityMetricValue -Summary $Summary -Metric 'http_reqs' -ValueName 'count'
+        requestsPerSecond = Get-CapacityMetricValue -Summary $Summary -Metric 'http_reqs' -ValueName 'rate'
         iterationCount = Get-CapacityMetricValue -Summary $Summary -Metric 'iterations' -ValueName 'count'
+        iterationsPerSecond = Get-CapacityMetricValue -Summary $Summary -Metric 'iterations' -ValueName 'rate'
+        droppedIterations = [long](Get-CapacityMetricValue -Summary $Summary -Metric 'dropped_iterations' -ValueName 'count')
         metric = $metric
     }
     if ($Name -eq 'read') {
@@ -219,7 +223,7 @@ function Invoke-K6CapacityPhase {
     foreach ($entry in $Environment.GetEnumerator()) {
         $arguments += @('-e', "$($entry.Key)=$($entry.Value)")
     }
-    $arguments += @('-e', "DURATION=$PhaseDuration", '-e', "RUN_ID=$runId")
+    $arguments += @('-e', "DURATION=$PhaseDuration", '-e', "RUN_ID=$runId-$Phase")
     $arguments += @('-v', "$loadtestDirectory`:/scripts", '-v', "$ResultsDirectory`:/results")
     if ($MountFixtures) {
         $arguments += @('-v', "$(Join-Path $ResultsDirectory 'fixtures')`:/fixtures:ro")
@@ -268,7 +272,7 @@ function Invoke-K6CapacityPhase {
         phase = $Phase
         duration = $PhaseDuration
         exitCode = $exitCode
-        passed = $true
+        passed = ($null -eq $exitCode -or $exitCode -eq 0) -and $metrics.droppedIterations -eq 0
         summaryPath = ConvertTo-CapacityRelativePath -Path $summaryPath -Root $ResultsDirectory
         outputPath = ConvertTo-CapacityRelativePath -Path $outputPath -Root $ResultsDirectory
         errorPath = ConvertTo-CapacityRelativePath -Path $errorPath -Root $ResultsDirectory
@@ -308,7 +312,7 @@ function Invoke-CapacityScenario {
     $gate = Test-ScenarioMeasurement -Name $Name -Metrics $measurement.metrics `
         -ResourcePeaks $measurement.resourcePeaks -MqPeaks $measurement.mqBacklogPeaks `
         -MqObserved ($measurement.mqObserved -or $warmup.mqObserved)
-    $measurement.passed = $gate.passed
+    $measurement.passed = $measurement.passed -and $gate.passed
     $measurement.metricPass = $gate.metricPass
     $measurement.resourceBreaches = $gate.resourceBreaches
     $measurement.mqBreaches = $gate.mqBreaches
@@ -319,9 +323,8 @@ function Invoke-CapacityScenario {
         warmup = $warmup
         measurement = $measurement
         threshold = $config.thresholds.PSObject.Properties[$Name].Value
-        persistenceCount = $null
-        persistencePassed = $null
-        passed = $gate.passed
+        convergence = $null
+        passed = $measurement.passed
         error = $null
     }
 }
@@ -330,7 +333,8 @@ function New-TranscodeFixture {
     $fixtureDirectory = Join-Path $ResultsDirectory 'fixtures'
     New-Item -ItemType Directory -Force -Path $fixtureDirectory | Out-Null
     $containerPath = '/tmp/p2-capacity-baseline.mp4'
-    & docker exec bilibili-video-service sh -c "ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=480x270:rate=24 -f lavfi -i sine=frequency=880 -t 3 -c:v libx264 -pix_fmt yuv420p -c:a aac $containerPath"
+    $fixtureId = [guid]::NewGuid().ToString('N')
+    & docker exec bilibili-video-service ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=480x270:rate=24 -f lavfi -i sine=frequency=880 -t 3 -c:v libx264 -pix_fmt yuv420p -c:a aac -metadata "comment=$fixtureId" $containerPath
     if ($LASTEXITCODE -ne 0) { throw 'Cannot generate P2 transcode fixture with FFmpeg' }
     $fixturePath = Join-Path $fixtureDirectory 'p2-capacity-baseline.mp4'
     & docker cp "bilibili-video-service:$containerPath" $fixturePath
@@ -431,14 +435,14 @@ function Write-CapacityMarkdown {
     $lines.Add('')
     $lines.Add('## 负载与结果')
     $lines.Add('')
-    $lines.Add('| 场景 | 负载 | 预热 | P95/P99 (ms) | HTTP/业务错误率 | CPU 配额峰值 | 内存峰值 | MQ 积压峰值 | 结果 |')
-    $lines.Add('| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |')
+    $lines.Add('| 场景 | 目标迭代/s | 实际迭代/s | HTTP 请求/s | 丢弃迭代 | P95/P99 (ms) | HTTP/业务错误率 | CPU 配额峰值 | 内存峰值 | MQ 积压峰值 | 结果 |')
+    $lines.Add('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |')
     foreach ($scenario in $Report.scenarios) {
-        $measurement = $scenario.PSObject.Properties['measurement'].Value
-        if ($null -eq $measurement) {
-            $lines.Add("| $($scenario.name) | $($scenario.rate) /s | $WarmupDuration + $Duration | - | - | - | - | - | **失败**：$($scenario.error) |")
+        if ($null -eq $scenario.PSObject.Properties['measurement']) {
+            $lines.Add("| $($scenario.name) | $($scenario.rate) | - | - | - | - | - | - | - | - | **失败**：$($scenario.error) |")
             continue
         }
+        $measurement = $scenario.measurement
         $m = $measurement.metrics
         $cpu = if (@($measurement.resourceRolePeaks).Count -gt 0) {
             [math]::Round((@($measurement.resourceRolePeaks) | Measure-Object -Property maxCpuQuotaPercent -Maximum).Maximum, 2)
@@ -449,7 +453,7 @@ function Write-CapacityMarkdown {
         $mq = if (@($measurement.mqBacklogPeaks).Count -gt 0) {
             [math]::Round((@($measurement.mqBacklogPeaks) | Measure-Object -Property maxMessages -Maximum).Maximum, 2)
         } else { 0 }
-        $lines.Add("| $($scenario.name) | $($scenario.rate) /s | $WarmupDuration + $Duration | $($m.p95Ms) / $($m.p99Ms) | $($m.errorRate) / $($m.businessErrorRate) | $cpu% | $memory% | $mq | $($scenario.passed) |")
+        $lines.Add("| $($scenario.name) | $($scenario.rate) | $($m.iterationsPerSecond) | $($m.requestsPerSecond) | $($m.droppedIterations) | $($m.p95Ms) / $($m.p99Ms) | $($m.errorRate) / $($m.businessErrorRate) | $cpu% | $memory% | $mq | $($scenario.passed) |")
     }
     $lines.Add('')
     $lines.Add('## 场景说明')
@@ -465,10 +469,10 @@ function Write-CapacityMarkdown {
     $lines.Add("- Compose 配置：``$($Report.environment.composeConfigPath)``")
     $lines.Add("- E2E 固件报告：``$($Report.fixture.e2eReportPath)``；日志：``$($Report.fixture.logPath)``")
     foreach ($scenario in $Report.scenarios) {
-        $measurement = $scenario.PSObject.Properties['measurement'].Value
-        if ($null -eq $measurement) {
+        if ($null -eq $scenario.PSObject.Properties['measurement']) {
             $lines.Add("- $($scenario.name)：失败，原因 ``$($scenario.error)``。")
         } else {
+            $measurement = $scenario.measurement
             $lines.Add("- $($scenario.name)：预热 ``$($scenario.warmup.summaryPath)``，测量 ``$($measurement.summaryPath)``，原始 stdout/stderr 位于同目录。")
         }
     }
@@ -490,6 +494,7 @@ $scenarioResults = [System.Collections.Generic.List[object]]::new()
 $fixture = [pscustomobject]@{ videoId = 0; e2eReportPath = ''; logPath = ''; context = $null; transcodeFixture = $null }
 $cleanupPassed = $false
 $runError = $null
+$environment = $null
 $workersStarted = $false
 $apiOverlayApplied = $false
 
@@ -527,19 +532,20 @@ try {
     }
 
     Write-Host "[p2] Danmu baseline rate=$DanmuRate duration=$Duration"
+    $danmuResult = $null
     try {
         $danmuResult = Invoke-CapacityScenario -Name 'danmu' -ScriptName 'danmu-baseline.js' `
             -Environment @{ VIDEO_ID = [string]$fixture.videoId } -Rate ([string]$DanmuRate)
-        Wait-Until -TimeoutSeconds 120 -IntervalSeconds 2 -Description 'P2 danmu persistence' -Condition {
-            [long](Get-MySqlScalar "select count(*) from danmu where video_id=$($fixture.videoId) and content like 'p2-capacity danmu $runId-%'") -gt 0
-        }
-        $danmuResult.persistenceCount = [long](Get-MySqlScalar "select count(*) from danmu where video_id=$($fixture.videoId) and content like 'p2-capacity danmu $runId-%'")
-        $danmuResult.persistencePassed = $danmuResult.persistenceCount -gt 0
-        $scenarioResults.Add($danmuResult)
+        $danmuResult.convergence = Confirm-CapacityDanmu -VideoId $fixture.videoId -RunId $runId -Scenario $danmuResult
     } catch {
-        $scenarioResults.Add([pscustomobject]@{ name = 'danmu'; script = 'danmu-baseline.js'; rate = $DanmuRate; passed = $false; error = $_.Exception.Message })
+        if ($null -eq $danmuResult) {
+            $danmuResult = [pscustomobject]@{ name = 'danmu'; script = 'danmu-baseline.js'; rate = $DanmuRate; passed = $false; error = $null }
+        }
+        $danmuResult.passed = $false
+        $danmuResult.error = $_.Exception.Message
         Write-Warning "Danmu baseline failed: $($_.Exception.Message)"
     }
+    $scenarioResults.Add($danmuResult)
 
     Write-Host '[p2] Preparing dedicated transcode Workers'
     $fixture.transcodeFixture = New-TranscodeFixture
@@ -552,17 +558,24 @@ try {
     if ($workerNames.Count -ne $TranscodeWorkers) { throw "Expected $TranscodeWorkers transcode Workers, got $($workerNames.Count)" }
     foreach ($worker in $workerNames) { Wait-ContainerHealthy -Container $worker -TimeoutSeconds 120 }
     Write-Host "[p2] Transcode baseline workers=$TranscodeWorkers rate=$TranscodeRate duration=$Duration"
+    $transcodeResult = $null
     try {
-        $scenarioResults.Add((Invoke-CapacityScenario -Name 'transcode' -ScriptName 'transcode-baseline.js' `
+        $transcodeResult = Invoke-CapacityScenario -Name 'transcode' -ScriptName 'transcode-baseline.js' `
             -Environment @{
                 TRANSCODE_TIMEOUT_SECONDS = [string]$config.workload.transcode.timeoutSeconds
                 MAX_VUS = [string]$config.workload.transcode.maxVus
                 FIXTURES_MANIFEST = '/fixtures/manifest.json'
-            } -Rate ([string]$TranscodeRate) -MountFixtures))
+            } -Rate ([string]$TranscodeRate) -MountFixtures
+        $transcodeResult.convergence = Confirm-CapacityTranscode -FileMd5 $fixture.transcodeFixture.md5 -WorkerNames $workerNames -Scenario $transcodeResult
     } catch {
-        $scenarioResults.Add([pscustomobject]@{ name = 'transcode'; script = 'transcode-baseline.js'; rate = $TranscodeRate; passed = $false; error = $_.Exception.Message })
+        if ($null -eq $transcodeResult) {
+            $transcodeResult = [pscustomobject]@{ name = 'transcode'; script = 'transcode-baseline.js'; rate = $TranscodeRate; passed = $false; error = $null }
+        }
+        $transcodeResult.passed = $false
+        $transcodeResult.error = $_.Exception.Message
         Write-Warning "Transcode baseline failed: $($_.Exception.Message)"
     }
+    $scenarioResults.Add($transcodeResult)
 } catch {
     $runError = $_.Exception.Message
     Write-Warning "P2 capacity baseline stopped before all scenarios: $runError"

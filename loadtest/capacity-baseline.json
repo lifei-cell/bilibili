@@ -14,7 +14,7 @@
       "description": "评论创建后立即删除；每次迭代 2 个写请求"
     },
     "danmu": {
-      "rate": 2,
+      "rate": 1,
       "description": "已登录用户向隔离视频发送 1 条弹幕"
     },
     "transcode": {

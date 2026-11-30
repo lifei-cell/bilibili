@@ -883,6 +883,7 @@ README.md[SG4S]: F:组织项目介绍、架构图、十五专题及面试和演�
 2026-11-03-module-upload-decoupling.md[SG3T]: F:记录公共模块拆分、上传职责解耦和依赖门禁的验收边界 | R:code:docs/architecture/shared-modules-and-upload.md | A:变更范围,验证范围 | S:两套上传API和共享迁移保持原契约
 2026-11-04-transcode-fault-matrix.md[SR4T]: F:记录真实MySQL、MinIO、FFmpeg故障矩阵中7种场景及进程回收结果 | R:code:docs/runbooks/transcode-fault-matrix.md | A:结果,已验证的行为 | S:高档位补偿耗尽后首档仍须可解码
 2026-11-18-project-wrap-up.md[SV4T]: F:记录统一CI、发布依赖和MinIO准备调整及项目收尾的验证边界 | R:code:docs/PROJECT_DELIVERY.md | A:修改,本次检查 | S:Chromium结果使用模拟网关
+2026-11-30-p2-capacity-retest.md[SP4T]: F:记录WSL上的四场景容量复测和高读取负载时的网关CPU饱和证据 | R:code:scripts/loadtest/p2-capacity-baseline.ps1,code:loadtest/capacity-baseline.json | A:通过的基线,300 HTTP请求每秒测量 | S:约150 HTTP RPS通过。约300时零请求错误但超出CPU门槛
 
 ===/<repository>/docs/runbooks/===
 message-lifecycle.md[SR5T]: F:规定消息数据保留、归档、查询和运维重放的操作方法 | R:code:bilibili-common/src/main/resources/db/migration/V11__message_lifecycle.sql | A:保留边界,配置与容量 | S:成功Inbox热记录可压缩但永久去重回执无自动删除
@@ -894,11 +895,11 @@ transcode-fault-matrix.md[SR5T]: F:定义真实转码故障矩阵的启动条件
 ===/<repository>/loadtest/===
 .gitignore[FV1T]: F:忽略压测原始结果和HTML报告目录 | R:- | A:results/,reports/ | S:-
 PERFORMANCE_REPORT.md[SP4S]: F:汇总本地读链路k6和JMeter结果、环境事件和后续复测 | R:- | A:范围与判定标准,原始证据 | S:结果仅覆盖报告给定的本地负载和数据量
-README.md[SP4T]: F:说明 k6 读链路、长连接、写SLO及分场景容量基线的运行方法 | R:code:loadtest/write-slo.json,code:loadtest/capacity-baseline.json | A:读链路基线,WebSocket长连接,写链路SLO | S:写负载轮询演示账号以分离单用户限流
-capacity-baseline.json[FP4T]: F:设定分场景读写、弹幕和转码负载及采样、延迟、错误和资源门槛 | R:code:scripts/loadtest/p2-capacity-baseline.ps1 | A:workload,thresholds | S:读迭代含三个HTTP请求，迭代率和RPS口径不同
-danmu-baseline.js[TP4T]: F:按固定到达率登录后写入弹幕，分别统计业务失败及请求耗时 | R:- | A:danmu_business_failure,RATE | S:测量写入接口，不测所有浏览器接收者
+README.md[SP4T]: F:说明k6读链路、WebSocket、写SLO及分场景容量基线的执行与判定 | R:code:loadtest/write-slo.json,code:loadtest/capacity-baseline.json | A:读链路基线,WebSocket长连接,写链路SLO,P2分场景容量基线 | S:默认弹幕每秒1条，五个账号轮转以留出单账号限流余量
+capacity-baseline.json[FP4T]: F:定义P2各场景到达率、采样频率及延迟、错误和资源门槛 | R:code:scripts/loadtest/p2-capacity-baseline.ps1 | A:workload,thresholds | S:读迭代含三个HTTP请求，默认弹幕率为每秒1条
+danmu-baseline.js[TP4T]: F:以固定到达率轮换账号发送弹幕并统计业务失败和写入延迟 | R:code:scripts/loadtest/p2-capacity-baseline.ps1 | A:danmu_business_failure,RATE,RUN_ID | S:全局迭代序号与阶段标识形成请求ID，预热和测量不会重用
 read-baseline.js[TP4T]: F:用 k6 固定迭代率批量请求列表、详情和搜索并统计协议与业务错误 | R:- | A:RATE,business_failure | S:每次迭代并发发三个HTTP请求
-transcode-baseline.js[TP5S]: F:用 k6 申请直传、上传固定媒体、完成会话并轮询HLS转码 | R:- | A:transcode_business_failure,RATE | S:容器内会转换签名地址的访问目标，仍需保留签名请求所需主机信息
+transcode-baseline.js[TP5S]: F:用k6申请直传、上传媒体并轮询至HLS所有档位完成 | R:code:scripts/loadtest/p2-capacity-baseline.ps1 | A:transcode_business_failure,transcode_e2e_latency,MAX_VUS | S:容器通过宿主网关访问预签名URL时保留原始Host。首档可播仍需等待全档位完成
 write-baseline.js[TP4S]: F:按独立到达率测量播放、弹幕写入及评论和点赞操作 | R:code:loadtest/write-slo.json | A:playback,danmu,interaction,write_slo_business_failure | S:写入用多个账号轮转，并检查业务成功状态
 write-http-baseline.js[TP4S]: F:为独立HTTP写场景按固定速率创建并删除评论 | R:- | A:RATE,write_business_failure | S:一轮业务包含两次写请求
 write-slo.json[FP4T]: F:定义发布验收的上传、转码、播放、弹幕、互动、资源和队列SLO | R:code:scripts/loadtest/run-write-slo.ps1 | A:workload,slo,maxCpuQuotaPercent | S:CPU阈值基于分配配额，非docker stats原始百分比
@@ -919,10 +920,11 @@ transcode-fault-matrix.sh[TR5T]: F:检查Linux媒体工具及Docker，运行真�
 
 ===/<repository>/scripts/loadtest/===
 capacity-common.ps1[XP4M]: F:为容量脚本采样Compose容器CPU内存、MQ积压和k6指标并汇总峰值 | R:code:scripts/loadtest/resource-normalization.ps1 | A:Get-CapacityContainerResources,Get-CapacityRocketMqBacklog,Get-CapacityResourcePeaks | S:缺少容器stats或无法解析资源口径时失败
-p2-capacity-baseline.ps1[TP6L]: F:启动真实测试依赖，依次执行读、写、弹幕与多Worker转码基线，并输出硬件和门禁证据 | R:code:loadtest/capacity-baseline.json,code:scripts/loadtest/capacity-common.ps1 | A:Invoke-K6CapacityPhase,Test-ScenarioMeasurement | S:按场景分别预热和测量，缺MQ观测默认失败
+p2-capacity-baseline.ps1[TP6L]: F:编排真实Compose下四场景预热、容量测量、异步对账和清理，并保存报告 | R:code:loadtest/capacity-baseline.json,code:scripts/loadtest/capacity-common.ps1,code:scripts/loadtest/capacity-convergence.ps1 | A:Invoke-K6CapacityPhase,Test-ScenarioMeasurement,New-TranscodeFixture | S:测量丢弃迭代时失败，缺MQ观测默认失败。阶段请求标识不同，每轮转码素材摘要唯一以限定清理范围
 resource-normalization.ps1[XP5S]: F:从Docker inspect优先级解析CPU核数并归一化运行采样百分比 | R:- | A:Get-CpuQuotaCoresFromInspect,Convert-RawCpuToQuotaPercent | S:优先NanoCpus，其次配额周期、CpuCount或Cpuset，缺有效配额拒绝比较
 run-write-slo.ps1[TP6L]: F:运行写路径k6混合场景，融合E2E阶段、应用错误、配额与MQ采样输出SLO报告 | R:code:loadtest/write-slo.json,code:loadtest/write-baseline.js | A:BaseUrl,SloConfigPath,E2eReportPath,ReportPath | S:旧cpuPercent字段沿用配额使用率语义，Worker资源按角色汇总
 test-resource-normalization.ps1[TP3T]: F:校验一核、四核、Cpuset和半载情况下的CPU配额换算 | R:code:scripts/loadtest/resource-normalization.ps1 | A:test-resource-normalization.ps1 | S:-
+capacity-convergence.ps1[TP5T]: F:核对弹幕阶段记录、视频计数、转码终态和各Worker的HLS主列表 | R:code:scripts/loadtest/p2-capacity-baseline.ps1,code:scripts/e2e/compose-helpers.ps1 | A:Confirm-CapacityDanmu,Confirm-CapacityTranscode | S:弹幕以两阶段独立编号对账。转码按本轮文件摘要限定数据库行，再与Worker领取日志和可读主列表交叉校验
 
 ===/<repository>/scripts/verification/===
 release-validation.ps1[OV6M]: F:串联环境检查、完整后端验证、真实Compose、可选浏览器和写路径SLO | R:code:scripts/e2e/reliability-e2e.ps1,code:scripts/loadtest/run-write-slo.ps1 | A:RunFaultDrill,RunBrowserE2e,release-validation.json | S:要求干净工作区以绑定版本，后端显式启用媒体故障矩阵并要求零跳过
