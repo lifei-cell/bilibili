@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { APIResponse } from '@playwright/test'
 import { loginCreator, verifyRealWatchHistory } from './realWatchHistory'
+import { verifyRealWatchLater } from './realWatchLater'
 
 async function result(response: APIResponse) {
   expect(response.ok(), `HTTP ${response.status()} ${response.url()}`).toBeTruthy()
@@ -10,7 +11,7 @@ async function result(response: APIResponse) {
 }
 
 // Uses only real HTTP, WebSocket and media responses. Run against an isolated demo stack.
-test('real upload → moderation → search, comment and cross-device resume', async ({ page, request, browser, baseURL }, testInfo) => {
+test('real upload → moderation → search, comment, watch later and cross-device resume', async ({ page, request, browser, baseURL }, testInfo) => {
   const videoPath = process.env.E2E_VIDEO_PATH
   if (!videoPath) throw new Error('E2E_VIDEO_PATH must point to a fresh playable test video')
   const title = `browser-e2e-${Date.now()}`
@@ -110,6 +111,7 @@ test('real upload → moderation → search, comment and cross-device resume', a
     await expect(page.locator('.comment-list').getByText(comment, { exact: true })).toBeVisible()
     await page.reload()
     await expect(page.locator('.comment-list').getByText(comment, { exact: true })).toBeVisible()
+    await verifyRealWatchLater(page, browser, baseURL, creator, { id: videoId, title: approvedTitle })
     await verifyRealWatchHistory(page, browser, request, baseURL, creator, { id: videoId, title: approvedTitle })
   } finally {
     await testInfo.attach('api-log', { body: network.join('\n'), contentType: 'text/plain' })

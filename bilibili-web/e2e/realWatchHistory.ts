@@ -6,7 +6,7 @@ interface CreatorSession {
   user: { id: number }
 }
 
-export async function loginCreator(page: Page, destination: '/upload' | '/history'): Promise<CreatorSession> {
+export async function loginCreator(page: Page, destination: '/upload' | '/history' | '/watch-later'): Promise<CreatorSession> {
   await page.goto(destination)
   await expect(page).toHaveURL(/\/auth\?redirect=/)
   await page.getByPlaceholder('请输入用户名').fill(process.env.E2E_USERNAME || 'demo_alice')

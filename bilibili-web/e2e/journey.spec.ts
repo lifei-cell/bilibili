@@ -137,6 +137,10 @@ async function mockGateway(page: Page, options: { chunkRecovery?: boolean; draft
       watchHistory.set(videoId, { revision, progress: request.postDataJSON().progress })
       return fulfill(revision)
     }
+    if (path === '/api/video/watch-later/77') {
+      expect(request.headers()['x-watch-later-account']).toBe(String(user.id))
+      return fulfill(false)
+    }
     if (path === '/api/video/77') return fulfill({
       id: 77, title: '测试作品', description: '浏览器流程', coverUrl: '', duration: 2, categoryId: 8, tags: ['test'],
       author: { id: 11, nickname: 'Creator', avatar: '' },

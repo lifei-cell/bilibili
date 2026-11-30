@@ -82,6 +82,7 @@ watch(profileId, load, { immediate: true })
         <button :class="{ active: activeTab === 'videos' }" @click="activeTab = 'videos'">{{ isOwn ? '我的投稿' : 'TA 的投稿' }}</button>
         <button :class="{ active: activeTab === 'about' }" @click="activeTab = 'about'">关于</button>
         <RouterLink v-if="isOwn" to="/collections">我的收藏</RouterLink>
+        <RouterLink v-if="isOwn" to="/watch-later">稍后再看</RouterLink>
       </nav>
       <section v-if="activeTab === 'videos'">
         <div class="section-heading">

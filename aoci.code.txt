@@ -192,6 +192,7 @@ V12__reconcile_video_interaction_stats.sql[PD6T]: F:补齐缺失的视频统计�
 V13__notification_read_receipts.sql[PD5T]: F:建立按账号、消息类型和来源身份保存已读状态的表 | R:database://bilibili-mysql/bilibili/user_notification_read | A:Flyway V13 | S:历史消息不补写回执，仍可见的历史消息初始为未读
 V14__video_counter_batch_receipts.sql[PR6T]: F:创建播放量和弹幕量同步的持久化批次去重回执表 | R:code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounterBatchRepository.java,database://bilibili-mysql/bilibili/video_stats | A:Flyway V14,video_counter_batch_receipt | S:只添加回执表。旧版同步任务须先停机，已有MySQL计数和Redis待同步增量应保留
 V15__account_watch_history.sql[PD6T]: F:建立账号级续播进度和删除版本表 | R:database://bilibili-mysql/bilibili/user_watch_history | A:Flyway V15,user_watch_history | S:零时长表示删除，保留记录版本供迟到写入检测
+V16__user_watch_later.sql[PD5T]: F:创建账号稍后再看清单及其分页和账户视频唯一索引 | R:database://bilibili-mysql/bilibili/user_watch_later | A:Flyway V16,user_watch_later | S:自增ID决定加入顺序；同一账号对一个视频只保留一行
 
 ===/<repository>/bilibili-danmu-service/===
 Dockerfile[OV3T]: F:以 Java 21 容器运行弹幕服务的打包产物 | R:- | A:JAR_FILE,8083 | S:-
@@ -485,7 +486,7 @@ application-prod.yml[FI5T]: F:从环境注入生产用户依赖配置，并启�
 application.yml[FC4T]: F:设置用户服务名、端口、数据库迁移、发现及会话默认配置 | R:code:bilibili-common-observability/src/main/resources/observability.yml | A:bilibili-user-service,8081 | S:默认加载dev
 
 ===/<repository>/bilibili-user-service/src/test/java/com/gary/bilibili/user/api/===
-UserApiIT.java[TI5M]: F:验证容器数据库迁移后的账号会话、接口指标与站内消息 | R:code:bilibili-common/src/main/resources/db/migration/V15__account_watch_history.sql,code:bilibili-user-service/src/main/java/com/gary/bilibili/user/controller/NotificationController.java | A:shouldMigrateRegisterLoginAndReadCurrentUserThroughHttpApi,readsOnlyTheSignedInUsersVisibleRepliesAndReviewResults | S:断言15项迁移成功、旧刷新Cookie重用返回401。用同ID的两类消息检查已读状态隔离
+UserApiIT.java[TI5M]: F:验证容器数据库迁移后的账号会话、接口指标与站内消息 | R:code:bilibili-common/src/main/resources/db/migration/V16__user_watch_later.sql,code:bilibili-user-service/src/main/java/com/gary/bilibili/user/controller/NotificationController.java | A:shouldMigrateRegisterLoginAndReadCurrentUserThroughHttpApi,readsOnlyTheSignedInUsersVisibleRepliesAndReviewResults | S:断言16项迁移成功、旧刷新Cookie重用返回401。用同ID的两类消息检查已读状态隔离
 
 ===/<repository>/bilibili-user-service/src/test/java/com/gary/bilibili/user/service/===
 RefreshCookieServiceTest.java[TI3T]: F:测试刷新 Cookie 安全属性、读取和清除 | R:- | A:shouldWriteReadAndClearHardenedCookie | S:-
@@ -526,6 +527,7 @@ VideoOperationsController.java[ER5T]: F:提供人工发布视频和补发高档�
 CreatorSubmissionController.java[EB5T]: F:为当前作者提供投稿分页、单项查询和驳回后重提接口 | R:code:bilibili-video-service/src/main/java/com/gary/bilibili/video/service/CreatorSubmissionService.java | A:/api/creator/submissions,/{videoId},/{videoId}/resubmit | S:列表状态只接受0至3，单页最多100
 FollowingFeedController.java[EB5T]: F:提供按当前登录账号读取关注动态的HTTP入口并接收翻页参数 | R:code:bilibili-video-service/src/main/java/com/gary/bilibili/video/service/FollowingFeedService.java | A:/api/video/following,size,beforeTime,beforeId | S:单页最多50条，翻页时间使用ISO日期时间
 WatchHistoryController.java[EI6T]: F:提供账号观看记录的列表、单项状态、进度、删除和补录接口 | R:code:bilibili-video-service/src/main/java/com/gary/bilibili/video/service/WatchHistoryService.java | A:/api/video/history,/{videoId},/import,X-Watch-History-Account | S:账号取自会话，请求头只校验预期账号以防会话切换后重试。查询禁止缓存，写版本冲突返回409
+WatchLaterController.java[EI6T]: F:提供登录账号稍后再看的列表、状态、加入和移除接口 | R:code:bilibili-video-service/src/main/java/com/gary/bilibili/video/service/WatchLaterService.java | A:/api/video/watch-later,X-Watch-Later-Account,beforeId,size | S:实际账号来自会话，请求头只检测重试时的账号切换。读取禁止缓存，页大小最多50条
 
 ===/<repository>/bilibili-video-service/src/main/java/com/gary/bilibili/video/dto/===
 AuditActionDTO.java[EB2T]: F:约束视频审核动作与可选审核备注 | R:- | A:APPROVE,REJECT,OFFLINE,RESTORE | S:-
@@ -594,6 +596,7 @@ VideoTranscodeTaskPublisher.java[AW7S]: F:扫描待派发或租约过期的转�
 ===/<repository>/bilibili-video-service/src/main/java/com/gary/bilibili/video/repository/===
 CreatorAnalyticsRepository.java[PA7M]: F:写入播放事实和脏日期，重建作者日汇总并查询趋势与排行 | R:code:bilibili-common/src/main/resources/db/migration/V8__creator_analytics.sql | A:insertViewEvent,markDirtyForVideo,lockCreator,replaceDay,findTrend,findTopVideos | S:以作者行锁串行化日期重建。重算用日期半开区间，点赞收藏以当前有效状态计入
 WatchHistoryRepository.java[PD7T]: F:按账号持久化观看进度、近期列表和删除状态 | R:database://bilibili-mysql/bilibili/user_watch_history,database://bilibili-mysql/bilibili/video | A:recent,find,insert,update,delete | S:常规更新匹配旧版本，初始插入不能替换已有行。删除清零并保留版本。读、保存及补录仅接受当前已发布未删除的视频
+WatchLaterRepository.java[PD6T]: F:按账号写入和移除清单记录，并查询当前可见视频及分页结果 | R:database://bilibili-mysql/bilibili/user_watch_later,database://bilibili-mysql/bilibili/video | A:page,contains,add,remove | S:加入和读取只接受当前已发布未删除的视频。重复加入不改变行号。移除可删除已下架视频的记录
 
 ===/<repository>/bilibili-video-service/src/main/java/com/gary/bilibili/video/service/===
 AdminAuthorizationService.java[AI4T]: F:从登录会话取得用户ID，并按数据库角色校验内容治理管理员 | R:- | A:requireAdmin | S:角色必须为admin
@@ -624,6 +627,7 @@ VideoTranscodeWorker.java[AB4T]: F:约定转码任务、首档可播回调、租
 CreatorSubmissionService.java[AB7S]: F:读取本人投稿列表或指定稿件，并重新提交驳回作品 | R:code:bilibili-video-service/src/main/java/com/gary/bilibili/video/mapper/VideoMapper.java,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/service/ContentRiskService.java,database://bilibili-mysql/bilibili/content_audit_log | A:list,get,resubmit,RESUBMIT | S:单项查询只看本人未删除稿件。重提按作者加锁，需改稿且已驳回并可播，保留原媒体，风控和审计随状态变更同事务提交
 FollowingFeedService.java[AB6T]: F:按登录会话查询关注动态，并用多取一行判断是否存在下一页 | R:code:bilibili-video-service/src/main/java/com/gary/bilibili/video/mapper/FollowingFeedMapper.java | A:list | S:查看者ID只取会话。翻页时间与视频ID须同时提供，下一页游标取当前页最后一条
 WatchHistoryService.java[AD6T]: F:编排账号续播状态、条件保存、删除和旧记录补录 | R:code:bilibili-video-service/src/main/java/com/gary/bilibili/video/repository/WatchHistoryRepository.java | A:recent,find,save,delete,importLegacy | S:首次写入使用版本0。补录只增加缺失记录，排序保留浏览器内的先后顺序，排在已有云端活动之后
+WatchLaterService.java[AD5T]: F:编排清单分页及用户保存状态 | R:code:bilibili-video-service/src/main/java/com/gary/bilibili/video/repository/WatchLaterRepository.java | A:page,contains,add,remove | S:续页取严格小于上一页末项的行号。加入和读取确认在一个事务内
 
 ===/<repository>/bilibili-video-service/src/main/java/com/gary/bilibili/video/service/impl/===
 CategoryServiceImpl.java[AB3T]: F:把启用的数据库分类投影映射为API分类数据 | R:- | A:listEnabled | S:无分类时返回空列表
@@ -667,6 +671,7 @@ CreatorSubmissionVO.java[EB3T]: F:返回作者投稿列表的可编辑文字、�
 FollowingFeedVO.java[EB3T]: F:封装关注动态卡片及下一页的发布时间和视频ID游标 | R:code:bilibili-video-service/src/main/java/com/gary/bilibili/video/vo/FollowingVideoVO.java | A:items,nextCursor,Cursor | S:没有下一页时nextCursor为空
 FollowingVideoVO.java[EB3T]: F:承载关注动态视频卡片的标题、封面、作者、播放统计和发布时间 | R:- | A:FollowingVideoVO,publishedAt | S:publishedAt由查询按审核轨迹计算
 WatchHistoryVO.java[ED4T]: F:定义续播列表条目、毫秒进度和单视频版本状态 | R:- | A:Entry,Progress,State | S:状态可有版本而无进度，表示曾经删除过
+WatchLaterVO.java[EU3T]: F:定义稍后再看的视频摘要和页结果 | R:- | A:Entry,Page,nextCursor | S:游标以字符串返回以保留完整行号
 
 ===/<repository>/bilibili-video-service/src/main/resources/===
 application-dev.yml[FC3T]: F:配置开发视频服务的宿主数据库、Redis、Nacos、MQ和MinIO地址 | R:- | A:dev | S:MinIO内部和公开地址在开发默认都指本机
@@ -700,6 +705,7 @@ VideoCounterSyncMySqlIT.java[TR6S]: F:在真实MySQL与Redis上验证播放量�
 CreatorAnalyticsMySqlIT.java[TA5S]: F:在 MySQL 验证播放去重、作者隔离、迟到事件与日聚合重建 | R:- | A:aggregationIsIdempotentLateSafeAndCreatorIsolated | S:处理期间新脏版本不得被旧收尾抹去
 VideoInteractionStatsMySqlIT.java[TB5T]: F:用真实MySQL验证历史计数重算、关系与计数回滚以及并发点赞去重 | R:code:bilibili-common/src/main/resources/db/migration/V12__reconcile_video_interaction_stats.sql,code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/social/VideoInteractionStats.java | A:backfillAndTransactionalWritesMatchCommittedInteractionFacts | S:先在V11写入有偏差的旧数据再执行V12，校验播放和弹幕不被重算改变
 WatchHistoryMySqlIT.java[TD6S]: F:验证账号级续播的接口隔离、删除、补录及并发版本冲突 | R:code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchHistoryController.java,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/repository/WatchHistoryRepository.java | A:supportsAccountScopedResumeDeletionAndReopeningThroughHttp,importsOnlyMissingHistoryAndHidesUnavailableVideos,onlyOneDeviceCanWriteTheSameRevision | S:HTTP用MockMvc并替换会话身份，SQL与竞争写入在真实MySQL执行
+WatchLaterMySqlIT.java[TU5S]: F:在迁移后的MySQL上验证清单API账号隔离、重复写入、公开视频过滤及分页 | R:code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchLaterController.java,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/repository/WatchLaterRepository.java | A:savesAndRemovesOnlyForTheSignedInAccount,retriesKeepOriginalOrderAndDeletingTheCursorRowDoesNotSkipTheNextPage | S:HTTP使用MockMvc及替换的会话，SQL真实运行。删除游标行后仍应返回下一页
 
 ===/<repository>/bilibili-video-service/src/test/java/com/gary/bilibili/video/service/===
 ContentRiskServiceTest.java[TB3T]: F:验证禁用关键词直接拒绝及投稿过频进入审核 | R:- | A:ContentRiskServiceTest | S:-
@@ -743,7 +749,7 @@ vite.config.ts[FV4T]: F:装配 Vue、源码别名和前端开发端口，并代�
 vitest.config.ts[FQ4T]: F:为前端单测配置 jsdom、Vue 编译和 V8 覆盖率门槛 | R:- | A:coverage,thresholds | S:目标文件行、函数、语句阈值90%，分支80%，排除E2E
 
 ===/<repository>/bilibili-web/src/===
-App.vue[EU5S]: F:渲染全局导航、搜索、登录入口及站内消息未读角标并加载会话和分类 | R:code:bilibili-web/src/router/index.ts,code:bilibili-web/src/stores/notifications.ts | A:/following,/notifications,/history | S:认证页用沉浸式布局。登录后导航显示消息状态，进入消息页或窗口重新聚焦时刷新，视觉角标封顶显示99+
+App.vue[EU5S]: F:渲染全局导航、搜索、会话入口、站内消息未读角标和账号观看入口 | R:code:bilibili-web/src/router/index.ts,code:bilibili-web/src/stores/notifications.ts | A:/following,/notifications,/history,/watch-later | S:登录后在桌面导航和移动菜单提供观看入口。进入消息页或窗口聚焦时刷新未读，视觉角标封顶99+
 env.d.ts[FV1T]: F:导入 Vite 客户端提供的 TypeScript 声明 | R:- | A:vite/client | S:-
 main.ts[EU3T]: F:创建 Vue 应用并装配 Pinia、路由和全局样式 | R:code:bilibili-web/src/App.vue | A:#app | S:-
 styles.css[FU3S]: F:提供站点外观、响应式导航、通用卡片及消息角标样式 | R:- | A:library-page,library-list,following-entry,notifications-entry,unread-badge | S:中等宽度保留顶部消息入口，窄屏由移动菜单承载
@@ -752,15 +758,17 @@ styles.css[FU3S]: F:提供站点外观、响应式导航、通用卡片及消息
 http.ts[II7S]: F:处理统一 API 包装、请求访问令牌及401后的刷新和重放 | R:code:bilibili-web/src/stores/auth.ts | A:apiRequest,refreshClient,observeAuthSession | S:访问令牌保存在模块内存，同一批401共享刷新请求，原请求最多重放一次
 index.ts[IB5S]: F:映射账号、站内消息、视频动态、评论串、收藏、上传转码和作者投稿的网关 API | R:code:bilibili-web/src/api/http.ts | A:userApi,videoApi,socialApi,uploadApi,governanceApi,creatorApi | S:动态和消息游标映射为beforeTime和beforeId。消息列表、计数及已读写入都允许取消，转码状态请求编码任务ID
 watchHistory.ts[II6T]: F:封装账号观看历史HTTP接口和同页在途写入等待 | R:code:bilibili-web/src/api/http.ts,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchHistoryController.java | A:watchHistoryApi,trackWatchHistoryWrite,waitForWatchHistoryWrites | S:请求携带快照账号头。进度保存使用支持离页继续提交的Fetch适配器，回退到XHR
+watchLater.ts[II5T]: F:封装账号稍后再看的分页和单视频状态读写 | R:code:bilibili-web/src/api/http.ts,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchLaterController.java | A:watchLaterApi,WatchLaterEntry,beforeId | S:每次请求绑定预期账号，支持在导航或账号变化时取消
 
 ===/<repository>/bilibili-web/src/components/===
 EmptyState.vue[CU2T]: F:渲染可配置标题和说明的列表空状态 | R:- | A:title,description | S:-
 VideoCard.vue[CU3T]: F:渲染带封面、播放计数和发布时间的视频卡片并跳转详情 | R:- | A:video,/video/{id} | S:-
 SubmissionResubmitForm.vue[EU4T]: F:编辑已驳回投稿的标题、简介和标签并提交表单数据 | R:code:bilibili-web/src/types/api.ts | A:submission,saving,submit,cancel | S:中英文逗号都作为标签分隔符，提交时检查每个标签的长度
 LibraryVideoRow.vue[CU3T]: F:为收藏与观看历史复用带封面、片长、作者和播放链接的视频条目 | R:- | A:video,actions | S:条目操作与播放链接分开，操作插槽不触发视频导航
+WatchLaterButton.vue[EU5S]: F:在视频互动栏按当前账号读取并切换稍后再看状态 | R:code:bilibili-web/src/api/watchLater.ts,code:bilibili-web/src/stores/auth.ts | A:videoId,refresh,toggle | S:访客保留当前地址去登录。视频或账号换绑时取消旧请求，窗口聚焦时刷新状态
 
 ===/<repository>/bilibili-web/src/router/===
-index.ts[EI5T]: F:注册公开页面及受保护的站内消息、关注动态、收藏、历史和作者管理页面，恢复登录会话 | R:code:bilibili-web/src/stores/auth.ts | A:beforeEach,meta.auth,meta.admin,/following,/notifications,/creator/submissions | S:未登录跳认证页并保留目标位置，管理员路由额外检查角色
+index.ts[EI5T]: F:注册公开页面及受保护的账号清单、动态、消息和作者管理页面并恢复会话 | R:code:bilibili-web/src/stores/auth.ts | A:beforeEach,meta.auth,meta.admin,/watch-later,/notifications,/creator/submissions | S:未登录跳认证页并保留目标位置，管理员路由额外检查角色
 
 ===/<repository>/bilibili-web/src/services/===
 chunkUpload.ts[AB5T]: F:检查秒传及已存在分片，按5 MiB补传并请求合并 | R:code:bilibili-web/src/api/index.ts | A:uploadSmallVideo,UPLOAD_CHUNK_SIZE | S:只上传未完成片，合并使用同一uploadId；取消时不继续后续分片，已接收分片可由下次检查复用
@@ -785,15 +793,16 @@ AuthView.vue[EI4T]: F:呈现密码登录、验证码登录及注册，处理验�
 CreatorAnalyticsView.vue[EA4S]: F:展示创作者合计、趋势、排行和日期筛选并发起重建 | R:- | A:CreatorAnalyticsView.vue | S:起始范围为最近7个本地日期
 HomeView.vue[EU4S]: F:展示推荐视频、分类与排序切换，并加载热词 | R:- | A:HomeView.vue | S:热词接口异常时使用静态回退
 NotFoundView.vue[EU1T]: F:在未知路由显示404和返回首页入口 | R:- | A:NotFoundView.vue | S:-
-ProfileView.vue[EU4S]: F:展示创作者资料和公开作品，提供本人资料编辑、投稿管理和收藏入口 | R:code:bilibili-web/src/views/CreatorSubmissionsView.vue,code:bilibili-web/src/views/CollectionsView.vue | A:ProfileView.vue | S:仅本人可见收藏与投稿管理入口，缺少目标身份时跳登录
+ProfileView.vue[EU4S]: F:展示创作者资料和公开作品，并提供本人资料编辑、投稿管理和账号清单入口 | R:code:bilibili-web/src/views/CreatorSubmissionsView.vue,code:bilibili-web/src/views/CollectionsView.vue | A:ProfileView.vue,/collections,/watch-later | S:收藏、稍后再看和投稿管理入口仅本人可见
 SearchView.vue[EU4S]: F:用路由查询串同步搜索词、筛选及排序，展示分页结果 | R:- | A:SearchView.vue | S:每页12条，切换查询条件通过路由驱动
 UploadView.vue[EB6T]: F:提供视频选择、上传进度、草稿提示、转码状态重试和投稿审核反馈 | R:code:bilibili-web/src/composables/useVideoSubmission.ts,code:bilibili-web/src/views/CreatorSubmissionsView.vue | A:UploadView.vue,重试状态查询,清空草稿 | S:草稿仅在当前浏览器恢复，手填封面优先于转码预览，投稿结果按服务端状态提示待审或风控未通过
-VideoView.vue[EU7L]: F:组合HLS播放、云端续播、清晰度切换、弹幕、评论定位和互动 | R:code:bilibili-web/src/composables/usePlaybackHistory.ts,code:bilibili-web/src/composables/useCommentFocus.ts,code:bilibili-web/src/services/danmuConnection.ts | A:load,changeQuality,sendDanmu,attachSource | S:并行准备续播状态后装载视频。切视频或画质前触发旧进度提交。切换画质沿用位置与播放状态，离页释放HLS和弹幕连接
+VideoView.vue[EU7L]: F:组合HLS播放、云端续播、画质切换、弹幕、评论定位与视频互动 | R:code:bilibili-web/src/composables/usePlaybackHistory.ts,code:bilibili-web/src/composables/useCommentFocus.ts,code:bilibili-web/src/services/danmuConnection.ts,code:bilibili-web/src/components/WatchLaterButton.vue | A:load,changeQuality,sendDanmu,attachSource | S:并行准备续播状态后载入视频。切视频或画质前提交旧进度。画质切换保留位置和播放状态，离页释放HLS及弹幕连接
 CreatorSubmissionsView.vue[EU5S]: F:分页查看本人投稿、从消息定位单件稿件并提交驳回后的改稿 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/components/SubmissionResubmitForm.vue | A:load,resubmit,/creator/submissions | S:video查询参数只加载指定稿件，常规列表可按状态筛选。重提后重新加载，只给已发布投稿提供公开查看入口
 CollectionsView.vue[EU5T]: F:分页展示本人收藏的视频，支持按收藏夹筛选、打开播放和移除指定收藏 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/components/LibraryVideoRow.vue | A:load,remove,/collections | S:查询省略夹ID表示全部，0是默认夹。移除时使用该记录的夹ID，同一视频在其他夹的记录不受影响
 WatchHistoryView.vue[EU5S]: F:展示账号云端观看历史、续播进度和单条删除操作 | R:code:bilibili-web/src/api/watchHistory.ts,code:bilibili-web/src/services/watchHistory.ts,code:bilibili-web/src/components/LibraryVideoRow.vue | A:/history,reload,remove | S:打开和窗口聚焦时刷新。先等同页提交并尝试补录，账号切换取消旧请求并清除列表
 FollowingFeedView.vue[EU5T]: F:展示当前账号的关注动态，复用视频卡片并提供刷新、游标续页和空列表入口 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/components/VideoCard.vue | A:load,/following | S:续页失败保留已加载内容和游标，账号变化取消请求并清除旧动态，卡片日期使用实际发布时间
 NotificationsView.vue[EU5S]: F:呈现站内消息和未读状态，打开消息时标记已读并定位评论或投稿 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/stores/notifications.ts,code:bilibili-web/src/router/index.ts | A:load,destination,markOpened,/notifications | S:切换类型或账号取消旧请求并清空列表，续页失败保留原消息。已读回执在后台提交，导航无需等待
+WatchLaterView.vue[EU5S]: F:显示登录账号的稍后再看清单，支持打开视频、续页、刷新和移除 | R:code:bilibili-web/src/api/watchLater.ts,code:bilibili-web/src/components/LibraryVideoRow.vue | A:/watch-later,load,remove | S:续页失败保留已加载内容和游标。账号变化立即清列表并中止在途操作
 
 ===/<repository>/docker/canal/===
 instance.properties[FD4T]: F:配置 Canal 的 MySQL 主库连接、实例ID和 binlog 表过滤 | R:- | A:canal.instance.master.address,canal.instance.filter.regex | S:采集bilibili库，过滤mysql复制元数据表
@@ -834,7 +843,7 @@ minio.Dockerfile[OQ4T]: F:固定版本源码编译供故障矩阵使用的 MinIO
 
 ===/<repository>/docs/===
 MEDIA_GOVERNANCE_RUNBOOK.md[SB4T]: F:说明媒资处理、审核、驳回重提和举报的演示及验收步骤 | R:code:scripts/e2e/browser-e2e.ps1 | A:闭环,演示,生产配置,自动回归 | S:重提复用已转码的原视频，须重新经过风控和人工审核
-PROJECT_DELIVERY.md[SG5T]: F:记录交付范围、版本化验收及数据库升级与回退操作 | R:code:.github/workflows/ci.yml,code:scripts/verification/release-validation.ps1,code:bilibili-common/src/main/resources/db/migration/V12__reconcile_video_interaction_stats.sql | A:验收入口,V12互动计数升级,V14播放和弹幕计数升级,V15跨设备续播,本地发布验收 | S:本地发布验收绑定362cd1f。V12仅退应用时保留迁移历史，清旧社交增量并保留播放弹幕增量。V14前停旧同步器，V15迁移后再部署视频服务和前端
+PROJECT_DELIVERY.md[SG5S]: F:记录交付范围、版本化验收及数据库升级与回退操作 | R:code:.github/workflows/ci.yml,code:scripts/verification/release-validation.ps1,code:bilibili-common/src/main/resources/db/migration/V12__reconcile_video_interaction_stats.sql | A:验收入口,V12互动计数升级,V14播放和弹幕计数升级,V15跨设备续播,V16稍后再看,本地发布验收 | S:本地完整发布验收绑定362cd1f。V12退应用保留迁移历史并清旧社交增量。V14前停旧同步器，V15和V16迁移后再部署对应服务和前端
 
 ===/<repository>/docs/architecture/===
 shared-modules-and-upload.md[SG4T]: F:记录共享模块依赖方向、上传子职责及兼容接口验证范围 | R:- | A:模块依赖,上传职责 | S:共享消息层依赖可靠性层，可靠性层不依赖MQ SDK
@@ -947,4 +956,5 @@ VideoCounterBatchRepository.java[PR7T]: F:按固定批次身份幂等提交播�
 VideoCounterSync.java[MR8T]: F:固定Redis计数批次，调用MySQL幂等写入后确认批次并删除详情缓存 | R:code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounter.java,code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounterBatchRepository.java | A:synchronize | S:Lua原子移出实时增量并保存批次身份，未确认前始终复用它。只有当前批次的确认可以删除快照。新到增量留在实时字段并保留待处理标记
 
 ===/<repository>/bilibili-web/e2e/===
-realWatchHistory.ts[TU5S]: F:通过真实浏览器会话验证账号续播、删除同步及迟到进度拒绝 | R:code:bilibili-web/playwright.real.config.ts,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchHistoryController.java | A:loginCreator,verifyRealWatchHistory | S:两个独立浏览器上下文通过真实登录和HLS播放。续播位置与服务端保存值比较，删除后原播放器提交必须返回409
+realWatchHistory.ts[TU5S]: F:用真实浏览器验证账号续播、删除和迟到进度，并提供实际登录辅助 | R:code:bilibili-web/playwright.real.config.ts,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchHistoryController.java | A:loginCreator,verifyRealWatchHistory | S:两个独立浏览器上下文使用真实登录和HLS。续播位置对比服务端记录，删除后旧播放器提交必须返回409
+realWatchLater.ts[TU5T]: F:用两个独立浏览器会话验证同账号稍后再看加入及移除同步 | R:code:bilibili-web/e2e/realWatchHistory.ts,code:bilibili-web/src/components/WatchLaterButton.vue | A:verifyRealWatchLater | S:第二个会话从真实清单移除后，第一个会话重新加载核对按钮状态

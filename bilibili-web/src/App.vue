@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bell, Clock3, Menu, Search, Upload, UsersRound, X } from 'lucide-vue-next'
+import { Bell, Clock3, ListVideo, Menu, Search, Upload, UsersRound, X } from 'lucide-vue-next'
 import { categoryApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
@@ -71,6 +71,7 @@ watch(() => route.name, (name) => {
             <span v-if="unreadBadge" class="unread-badge" aria-hidden="true">{{ unreadBadge }}</span>
           </RouterLink>
           <RouterLink class="icon-button" to="/history" aria-label="观看历史" title="观看历史"><Clock3 :size="20" /></RouterLink>
+          <RouterLink class="icon-button" to="/watch-later" aria-label="稍后再看" title="稍后再看"><ListVideo :size="20" aria-hidden="true" /></RouterLink>
         </template>
         <RouterLink v-else class="login-button" to="/auth">登录</RouterLink>
         <RouterLink class="upload-button" to="/upload"><Upload :size="18" />投稿</RouterLink>
@@ -84,6 +85,7 @@ watch(() => route.name, (name) => {
         站内消息 <span v-if="unreadBadge" class="unread-badge" aria-hidden="true">{{ unreadBadge }}</span>
       </RouterLink>
       <RouterLink v-if="auth.isLoggedIn" to="/history" @click="mobileOpen = false">观看历史</RouterLink>
+      <RouterLink v-if="auth.isLoggedIn" to="/watch-later" @click="mobileOpen = false">稍后再看</RouterLink>
       <RouterLink v-for="item in categories.slice(0, 6)" :key="item.id" :to="{ name: 'search', query: { categoryId: item.id } }" @click="mobileOpen = false">{{ item.name }}</RouterLink>
     </div>
   </header>

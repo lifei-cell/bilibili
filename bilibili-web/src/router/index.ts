@@ -12,6 +12,7 @@ const router = createRouter({
     { path: '/following', name: 'following', component: () => import('@/views/FollowingFeedView.vue'), meta: { auth: true } },
     { path: '/notifications', name: 'notifications', component: () => import('@/views/NotificationsView.vue'), meta: { auth: true } },
     { path: '/history', name: 'history', component: () => import('@/views/WatchHistoryView.vue'), meta: { auth: true } },
+    { path: '/watch-later', name: 'watch-later', component: () => import('@/views/WatchLaterView.vue'), meta: { auth: true } },
     { path: '/collections', name: 'collections', component: () => import('@/views/CollectionsView.vue'), meta: { auth: true } },
     { path: '/upload', name: 'upload', component: () => import('@/views/UploadView.vue'), meta: { auth: true } },
     { path: '/creator/analytics', name: 'creator-analytics', component: () => import('@/views/CreatorAnalyticsView.vue'), meta: { auth: true } },
