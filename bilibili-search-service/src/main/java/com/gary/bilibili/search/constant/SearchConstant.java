@@ -10,6 +10,7 @@ public final class SearchConstant {
     public static final int VIDEO_STATUS_PUBLISHED = 1;
     public static final int DEFAULT_HOT_SIZE = 10;
     public static final int DEFAULT_SUGGEST_SIZE = 10;
+    public static final int MAX_KEYWORD_LENGTH = 200;
 
     private SearchConstant() {
     }

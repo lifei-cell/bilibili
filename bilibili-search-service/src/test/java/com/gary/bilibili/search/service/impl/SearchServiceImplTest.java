@@ -97,6 +97,16 @@ class SearchServiceImplTest {
     }
 
     @Test
+    void shouldAcceptAFullLengthVideoTitleAsAKeyword() {
+        String title = "视".repeat(200);
+        assertThat(searchService.searchVideo(title, null, "default", 1, 12).getRecords()).isEmpty();
+        verify(searchResultCache).get(title, null, "default", 1, 12);
+        assertThatThrownBy(() -> searchService.getSuggestions(title + "频", 8))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("请求参数错误");
+    }
+
+    @Test
     void shouldReturnHotKeywordsByScoreOrder() {
         when(zSetOperations.reverseRange("search:hot", 0, 9))
                 .thenReturn(Set.of("Java", "SpringBoot"));

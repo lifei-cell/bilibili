@@ -1,6 +1,7 @@
 package com.gary.bilibili.search.controller;
 
 import com.gary.bilibili.common.result.Result;
+import com.gary.bilibili.search.constant.SearchConstant;
 import com.gary.bilibili.search.model.SearchPage;
 import com.gary.bilibili.search.service.SearchService;
 import com.gary.bilibili.search.vo.VideoSearchVO;
@@ -29,7 +30,7 @@ public class SearchController {
 
     @GetMapping({"", "/video"})
     public Result<List<VideoSearchVO>> searchVideo(
-            @RequestParam @Size(max = 100) String keyword,
+            @RequestParam @Size(max = SearchConstant.MAX_KEYWORD_LENGTH) String keyword,
             @RequestParam(required = false) @Min(1) Long categoryId,
             @RequestParam(defaultValue = "default")
             @Pattern(regexp = "default|hot|new") String sort,
@@ -48,7 +49,7 @@ public class SearchController {
 
     @GetMapping("/suggest")
     public Result<List<String>> getSuggestions(
-            @RequestParam @Size(max = 100) String keyword,
+            @RequestParam @Size(max = SearchConstant.MAX_KEYWORD_LENGTH) String keyword,
             @RequestParam(defaultValue = "10") @Min(1) @Max(50) Integer size) {
         List<String> result = searchService.getSuggestions(keyword, size);
         return Result.ok(result, (long) result.size());

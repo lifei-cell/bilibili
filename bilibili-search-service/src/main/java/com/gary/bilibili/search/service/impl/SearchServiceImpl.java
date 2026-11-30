@@ -167,7 +167,7 @@ public class SearchServiceImpl implements SearchService {
             throw new BusinessException("搜索关键词不能为空");
         }
         String value = keyword.trim();
-        if (value.codePointCount(0, value.length()) > 100) {
+        if (value.length() > SearchConstant.MAX_KEYWORD_LENGTH) {
             throw new BusinessException("请求参数错误");
         }
         return value;

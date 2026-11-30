@@ -35,8 +35,8 @@ export const userApi = {
 }
 
 export const videoApi = {
-  list: (params: { page?: number; size?: number; categoryId?: number; sort?: string }) =>
-    apiRequest<VideoListItem[]>({ method: 'GET', url: '/video/list', params }),
+  list: (params: { page?: number; size?: number; categoryId?: number; sort?: string }, signal?: AbortSignal) =>
+    apiRequest<VideoListItem[]>({ method: 'GET', url: '/video/list', params, signal }),
   userList: (userId: number, params: { page?: number; size?: number; sort?: string }) =>
     apiRequest<VideoListItem[]>({ method: 'GET', url: `/video/user/${userId}`, params }),
   following: (size: number, cursor?: FollowingFeedCursor, signal?: AbortSignal) =>
@@ -54,10 +54,11 @@ export const categoryApi = {
 }
 
 export const searchApi = {
-  search: (params: { keyword: string; categoryId?: number; sort?: string; page?: number; size?: number }) =>
-    apiRequest<SearchVideo[]>({ method: 'GET', url: '/search', params }),
+  search: (params: { keyword: string; categoryId?: number; sort?: string; page?: number; size?: number }, signal?: AbortSignal) =>
+    apiRequest<SearchVideo[]>({ method: 'GET', url: '/search', params, signal }),
   hot: (size = 10) => apiRequest<string[]>({ method: 'GET', url: '/search/hot', params: { size } }),
-  suggest: (keyword: string, size = 8) => apiRequest<string[]>({ method: 'GET', url: '/search/suggest', params: { keyword, size } }),
+  suggest: (keyword: string, size = 8, signal?: AbortSignal) =>
+    apiRequest<string[]>({ method: 'GET', url: '/search/suggest', params: { keyword, size }, signal }),
 }
 
 export const socialApi = {

@@ -33,10 +33,7 @@ img { display: block; max-width: 100%; }
 .brand-mark--small { width: 28px; height: 28px; border-radius: 9px; margin-right: 8px; }
 .main-nav { display: flex; gap: 24px; font-size: 14px; color: #4f5563; }
 .main-nav a:hover, .main-nav a.router-link-active { color: var(--pink); }
-.header-search { flex: 1; max-width: 520px; height: 42px; margin-left: auto; display: flex; align-items: center; border: 1px solid #dedfe5; border-radius: 12px; background: #f5f6f8; overflow: hidden; transition: .2s; }
-.header-search:focus-within { border-color: #ff9aae; background: #fff; box-shadow: 0 0 0 3px rgba(255,92,124,.08); }
-.header-search input { flex: 1; height: 100%; border: 0; outline: 0; padding: 0 16px; background: transparent; font-size: 14px; }
-.header-search button { width: 48px; height: 32px; margin-right: 5px; border: 0; border-radius: 9px; color: #5c6270; background: #fff; display: grid; place-items: center; }
+.header-search { flex: 1; min-width: 0; max-width: 520px; }
 .header-actions { display: flex; align-items: center; gap: 10px; }
 .following-entry { display: inline-flex; align-items: center; gap: 5px; color: #606674; font-size: 14px; white-space: nowrap; }
 .following-entry:hover, .following-entry.router-link-active { color: var(--pink); }
@@ -118,7 +115,7 @@ img { display: block; max-width: 100%; }
   .following-entry { display: none; }
   .main-content { padding-top: 60px; }
   .site-header { height: 60px; }
-  .header-search { position: absolute; top: 70px; left: 16px; right: 16px; box-shadow: var(--shadow); visibility: hidden; }
+  .header-inner .header-search { display: none; }
   .header-actions { margin-left: auto; }
   .upload-button, .login-button { padding: 9px 12px; }
   .upload-button svg { display: none; }

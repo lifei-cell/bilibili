@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bell, Clock3, ListVideo, Menu, Search, Upload, UsersRound, X } from 'lucide-vue-next'
+import { Bell, Clock3, ListVideo, Menu, Upload, UsersRound, X } from 'lucide-vue-next'
 import { categoryApi } from '@/api'
+import VideoSearchField from '@/components/VideoSearchField.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
 import { avatarFallback, categories, replaceCategories } from '@/utils/format'
@@ -19,10 +20,13 @@ const notificationLabel = computed(() => notifications.unreadCount
   : '站内消息')
 const unreadBadge = computed(() => notifications.unreadCount > 99 ? '99+' : notifications.unreadCount)
 
-function submitSearch() {
-  const value = keyword.value.trim()
-  if (value) router.push({ name: 'search', query: { keyword: value } })
+function submitSearch(value: string) {
+  void router.push({ name: 'search', query: { keyword: value } })
 }
+
+watch(() => route.fullPath, () => {
+  if (route.name === 'search') keyword.value = typeof route.query.keyword === 'string' ? route.query.keyword : ''
+}, { immediate: true })
 
 onMounted(async () => {
   window.addEventListener('focus', notifications.refreshUnread)
@@ -53,10 +57,7 @@ watch(() => route.name, (name) => {
         <a href="#categories">频道</a>
       </nav>
 
-      <form class="header-search" @submit.prevent="submitSearch">
-        <input v-model="keyword" placeholder="搜索你感兴趣的视频" aria-label="搜索" />
-        <button type="submit" aria-label="提交搜索"><Search :size="19" /></button>
-      </form>
+      <VideoSearchField v-model="keyword" class="header-search" compact @search="submitSearch" />
 
       <div class="header-actions">
         <RouterLink class="following-entry" to="/following" aria-label="关注动态"><UsersRound :size="18" aria-hidden="true" />关注</RouterLink>
@@ -80,6 +81,7 @@ watch(() => route.name, (name) => {
     </div>
     <div v-if="mobileOpen" class="mobile-menu">
       <RouterLink to="/" @click="mobileOpen = false">首页</RouterLink>
+      <RouterLink :to="{ name: 'search' }" @click="mobileOpen = false">搜索视频</RouterLink>
       <RouterLink to="/following" @click="mobileOpen = false">关注动态</RouterLink>
       <RouterLink v-if="auth.isLoggedIn" class="mobile-notifications" to="/notifications" :aria-label="notificationLabel" @click="mobileOpen = false">
         站内消息 <span v-if="unreadBadge" class="unread-badge" aria-hidden="true">{{ unreadBadge }}</span>

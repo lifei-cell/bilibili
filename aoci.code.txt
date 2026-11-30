@@ -303,10 +303,10 @@ pom.xml[FV4T]: F:构建 Elasticsearch 查询服务，提供 Redis、Web及发现
 BilibiliSearchApplication.java[EB3T]: F:启动搜索服务并启用发现注册 | R:- | A:main | S:-
 
 ===/<repository>/bilibili-search-service/src/main/java/com/gary/bilibili/search/constant/===
-SearchConstant.java[CB3T]: F:定义搜索别名、热词有序集、排序方式及热搜和建议数量 | R:- | A:VIDEO_INDEX,HOT_SEARCH_KEY,SORT_HOT,SORT_NEW | S:查询别名是video_search
+SearchConstant.java[CB3T]: F:定义视频索引别名、热词键、排序和搜索请求的默认限量 | R:- | A:VIDEO_INDEX,HOT_SEARCH_KEY,SORT_HOT,SORT_NEW,MAX_KEYWORD_LENGTH | S:关键词上限与投稿标题长度对齐为200
 
 ===/<repository>/bilibili-search-service/src/main/java/com/gary/bilibili/search/controller/===
-SearchController.java[EB5T]: F:暴露视频检索、热搜和标题建议接口并返回总数 | R:- | A:/api/search,/video,/hot,/suggest | S:热搜和建议的总数等于返回列表长度
+SearchController.java[EB5T]: F:提供视频检索、热搜和标题建议并返回总数 | R:code:bilibili-search-service/src/main/java/com/gary/bilibili/search/service/SearchService.java | A:/api/search,/video,/hot,/suggest | S:检索和联想共享200字符的关键词上限。热搜和建议的总数取返回列表长度
 
 ===/<repository>/bilibili-search-service/src/main/java/com/gary/bilibili/search/document/===
 VideoDocument.java[PD4T]: F:描述搜索端读取的视频 ES 字段、类型和时间格式 | R:code:bilibili-canal-service/src/main/java/com/gary/bilibili/canal/document/VideoDocument.java | A:video_search | S:实体禁用自动创建，需与CDC投影映射一致
@@ -326,7 +326,7 @@ SearchService.java[AB3T]: F:约定视频分页、热词和联想查询的服务�
 VideoSearchIndexInitializer.java[IR5T]: F:启动时初始化搜索别名及其初始物理索引 | R:code:bilibili-canal-service/src/main/java/com/gary/bilibili/canal/service/VideoIndexAlias.java | A:initialize | S:已有别名时直接返回，对并发创建后已存在的实体索引容错
 
 ===/<repository>/bilibili-search-service/src/main/java/com/gary/bilibili/search/service/impl/===
-SearchServiceImpl.java[AB7M]: F:执行已发布视频的关键词检索、过滤和排序，并提供热搜及建议 | R:code:bilibili-search-service/src/main/java/com/gary/bilibili/search/service/SearchResultCache.java | A:searchVideo,getHotSearch,getSuggestions | S:热度在缓存读取前记录，热排先比播放量再比发布时间，热词有序集写入与裁剪在同一脚本
+SearchServiceImpl.java[AB7M]: F:查询已发布视频、热词和按播放量排序的去重标题联想 | R:code:bilibili-search-service/src/main/java/com/gary/bilibili/search/service/SearchResultCache.java,code:bilibili-search-service/src/main/java/com/gary/bilibili/search/constant/SearchConstant.java | A:searchVideo,getHotSearch,getSuggestions | S:检索与联想共用非空及长度校验。正式检索在查缓存前记录热度，热词写入和裁剪同脚本，热排以发布时间打破播放量并列
 
 ===/<repository>/bilibili-search-service/src/main/java/com/gary/bilibili/search/vo/===
 VideoSearchVO.java[EB3T]: F:返回搜索结果的视频标识、标题、简介、作者、计数及发布时间 | R:- | A:VideoSearchVO | S:-
@@ -338,7 +338,7 @@ application-prod.yml[FC4T]: F:用运行环境提供生产搜索服务的 ES、�
 application.yml[FC4T]: F:声明基础搜索服务名、端口、ES 超时、Redis 及 Nacos 默认配置 | R:code:bilibili-common-observability/src/main/resources/observability.yml | A:spring.elasticsearch,spring.data.redis,8085 | S:默认profile为dev
 
 ===/<repository>/bilibili-search-service/src/test/java/com/gary/bilibili/search/service/impl/===
-SearchServiceImplTest.java[TB4S]: F:验证搜索已发布文档、记录热词、复用缓存及拒绝空关键词 | R:- | A:SearchServiceImplTest | S:命中缓存不请求Elasticsearch
+SearchServiceImplTest.java[TB4S]: F:验证公开视频检索、缓存、热词、联想去重以及空关键词和标题长度边界 | R:code:bilibili-search-service/src/main/java/com/gary/bilibili/search/service/impl/SearchServiceImpl.java | A:shouldReturnDistinctTitleSuggestions,shouldAcceptAFullLengthVideoTitleAsAKeyword | S:使用Elasticsearch和Redis桩，断言命中缓存时不请求Elasticsearch
 
 ===/<repository>/bilibili-social-service/===
 Dockerfile[OV3T]: F:以 Java 21 镜像运行社会互动服务的JAR | R:- | A:8084,JAR_FILE | S:-
@@ -749,14 +749,14 @@ vite.config.ts[FV4T]: F:装配 Vue、源码别名和前端开发端口，并代�
 vitest.config.ts[FQ4T]: F:为前端单测配置 jsdom、Vue 编译和 V8 覆盖率门槛 | R:- | A:coverage,thresholds | S:目标文件行、函数、语句阈值90%，分支80%，排除E2E
 
 ===/<repository>/bilibili-web/src/===
-App.vue[EU5S]: F:渲染全局导航、搜索、会话入口、站内消息未读角标和账号观看入口 | R:code:bilibili-web/src/router/index.ts,code:bilibili-web/src/stores/notifications.ts | A:/following,/notifications,/history,/watch-later | S:登录后在桌面导航和移动菜单提供观看入口。进入消息页或窗口聚焦时刷新未读，视觉角标封顶99+
+App.vue[EU5S]: F:渲染全局导航、顶部搜索、账号观看入口和消息未读角标 | R:code:bilibili-web/src/components/VideoSearchField.vue,code:bilibili-web/src/router/index.ts,code:bilibili-web/src/stores/notifications.ts | A:/search,/following,/notifications,/history,/watch-later | S:移动菜单可进入搜索页。进入消息页或窗口聚焦时刷新未读，视觉角标封顶99+
 env.d.ts[FV1T]: F:导入 Vite 客户端提供的 TypeScript 声明 | R:- | A:vite/client | S:-
 main.ts[EU3T]: F:创建 Vue 应用并装配 Pinia、路由和全局样式 | R:code:bilibili-web/src/App.vue | A:#app | S:-
-styles.css[FU3S]: F:提供站点外观、响应式导航、通用卡片及消息角标样式 | R:- | A:library-page,library-list,following-entry,notifications-entry,unread-badge | S:中等宽度保留顶部消息入口，窄屏由移动菜单承载
+styles.css[FU3S]: F:提供站点外观、响应式导航、通用卡片及消息角标样式 | R:- | A:header-search,library-page,library-list,notifications-entry,unread-badge | S:中等宽度保留顶部消息入口。600像素及以下隐藏顶部搜索框，由移动菜单链接到搜索页
 
 ===/<repository>/bilibili-web/src/api/===
 http.ts[II7S]: F:处理统一 API 包装、请求访问令牌及401后的刷新和重放 | R:code:bilibili-web/src/stores/auth.ts | A:apiRequest,refreshClient,observeAuthSession | S:访问令牌保存在模块内存，同一批401共享刷新请求，原请求最多重放一次
-index.ts[IB5S]: F:映射账号、站内消息、视频动态、评论串、收藏、上传转码和作者投稿的网关API | R:code:bilibili-web/src/api/http.ts | A:userApi,videoApi,socialApi,uploadApi,governanceApi,creatorApi | S:动态和消息游标映射为beforeTime和beforeId。批量已读绑定预期账号头，消息请求支持取消
+index.ts[IB5S]: F:封装账号、站内消息、视频、搜索、互动、上传转码和作者投稿的网关接口 | R:code:bilibili-web/src/api/http.ts | A:userApi,videoApi,searchApi,socialApi,uploadApi,creatorApi | S:视频列表、检索和联想支持取消。消息和动态游标映射为beforeTime和beforeId，批量已读绑定预期账号头
 watchHistory.ts[II6T]: F:封装账号历史查询、待续播筛选、进度写入和同页在途写入等待 | R:code:bilibili-web/src/api/http.ts,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchHistoryController.java | A:watchHistoryApi,trackWatchHistoryWrite,waitForWatchHistoryWrites | S:每项请求携带账号快照头。进度保存优先用支持离页继续提交的Fetch适配器，回退XHR
 watchLater.ts[II5T]: F:封装账号稍后再看的分页和单视频状态读写 | R:code:bilibili-web/src/api/http.ts,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchLaterController.java | A:watchLaterApi,WatchLaterEntry,beforeId | S:每次请求绑定预期账号，支持在导航或账号变化时取消
 
@@ -767,6 +767,7 @@ SubmissionResubmitForm.vue[EU4T]: F:编辑已驳回投稿的标题、简介和�
 LibraryVideoRow.vue[CU3T]: F:为收藏与观看历史复用带封面、片长、作者和播放链接的视频条目 | R:- | A:video,actions | S:条目操作与播放链接分开，操作插槽不触发视频导航
 WatchLaterButton.vue[EU5S]: F:在视频互动栏按当前账号读取并切换稍后再看状态 | R:code:bilibili-web/src/api/watchLater.ts,code:bilibili-web/src/stores/auth.ts | A:videoId,refresh,toggle | S:访客保留当前地址去登录。视频或账号换绑时取消旧请求，窗口聚焦时刷新状态
 ContinueWatchingShelf.vue[EU5T]: F:在首页显示最近四条可续播视频与进度，并链接到播放器和完整历史 | R:code:bilibili-web/src/api/watchHistory.ts,code:bilibili-web/src/services/watchHistory.ts | A:继续观看,refresh | S:等待同页进度写入并尝试补录再查询，账号切换和卸载均取消旧请求。无记录或读取失败时隐藏组件
+VideoSearchField.vue[EU5S]: F:为顶部导航和搜索页复用视频搜索框与标题联想，支持键盘和触屏提交 | R:code:bilibili-web/src/api/index.ts | A:compact,autofocus,search,searchApi.suggest | S:联想延迟250毫秒发出，编辑、失焦或关闭时取消旧请求。输入法组词期间暂停联想，接口失败仍可提交原词
 
 ===/<repository>/bilibili-web/src/router/===
 index.ts[EI5T]: F:注册公开页面及受保护的账号清单、动态、消息和作者管理页面并恢复会话 | R:code:bilibili-web/src/stores/auth.ts | A:beforeEach,meta.auth,meta.admin,/watch-later,/notifications,/creator/submissions | S:未登录跳认证页并保留目标位置，管理员路由额外检查角色
@@ -795,7 +796,7 @@ CreatorAnalyticsView.vue[EA4S]: F:展示创作者合计、趋势、排行和日�
 HomeView.vue[EU4S]: F:展示推荐、分类、排序、热词与首页继续观看入口 | R:code:bilibili-web/src/components/ContinueWatchingShelf.vue | A:HomeView.vue | S:热词接口异常时使用静态回退
 NotFoundView.vue[EU1T]: F:在未知路由显示404和返回首页入口 | R:- | A:NotFoundView.vue | S:-
 ProfileView.vue[EU4S]: F:展示创作者资料和公开作品，并提供本人资料编辑、投稿管理和账号清单入口 | R:code:bilibili-web/src/views/CreatorSubmissionsView.vue,code:bilibili-web/src/views/CollectionsView.vue | A:ProfileView.vue,/collections,/watch-later | S:收藏、稍后再看和投稿管理入口仅本人可见
-SearchView.vue[EU4S]: F:用路由查询串同步搜索词、筛选及排序，展示分页结果 | R:- | A:SearchView.vue | S:每页12条，切换查询条件通过路由驱动
+SearchView.vue[EU5S]: F:同步搜索页的关键词、分区及排序，呈现公开视频列表或分页检索结果 | R:code:bilibili-web/src/components/VideoSearchField.vue,code:bilibili-web/src/api/index.ts,code:bilibili-web/src/components/VideoCard.vue | A:SearchView.vue,commitSearch,search | S:结果依据已提交的路由词，清空词改用公开视频列表。查询变更重置页码并取消旧请求，每页12条
 UploadView.vue[EB6T]: F:提供视频选择、上传进度、草稿提示、转码状态重试和投稿审核反馈 | R:code:bilibili-web/src/composables/useVideoSubmission.ts,code:bilibili-web/src/views/CreatorSubmissionsView.vue | A:UploadView.vue,重试状态查询,清空草稿 | S:草稿仅在当前浏览器恢复，手填封面优先于转码预览，投稿结果按服务端状态提示待审或风控未通过
 VideoView.vue[EU7L]: F:组合HLS播放、云端续播、画质切换、弹幕、评论定位与视频互动 | R:code:bilibili-web/src/composables/usePlaybackHistory.ts,code:bilibili-web/src/composables/useCommentFocus.ts,code:bilibili-web/src/services/danmuConnection.ts,code:bilibili-web/src/components/WatchLaterButton.vue | A:load,changeQuality,sendDanmu,attachSource | S:并行准备续播状态后载入视频。切视频或画质前提交旧进度。画质切换保留位置和播放状态，离页释放HLS及弹幕连接
 CreatorSubmissionsView.vue[EU5S]: F:分页查看本人投稿、从消息定位单件稿件并提交驳回后的改稿 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/components/SubmissionResubmitForm.vue | A:load,resubmit,/creator/submissions | S:video查询参数只加载指定稿件，常规列表可按状态筛选。重提后重新加载，只给已发布投稿提供公开查看入口
