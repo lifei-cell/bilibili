@@ -15,6 +15,8 @@ public interface CollectionService {
 
     CollectionVO uncollect(CollectionDTO request);
 
+    List<Long> getActiveFolderIds(long videoId);
+
     CollectionPage getList(Long folderId, Integer page, Integer size);
 
     CollectionFolderVO createFolder(CollectionFolderCreateDTO request);

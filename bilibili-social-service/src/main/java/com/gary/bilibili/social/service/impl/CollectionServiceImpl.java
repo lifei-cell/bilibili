@@ -78,6 +78,11 @@ public class CollectionServiceImpl implements CollectionService {
     }
 
     @Override
+    public List<Long> getActiveFolderIds(long videoId) {
+        return collectionMapper.selectActiveFolderIds(StpUtil.getLoginIdAsLong(), videoId);
+    }
+
+    @Override
     public CollectionPage getList(Long folderId, Integer page, Integer size) {
         Long userId = StpUtil.getLoginIdAsLong();
         if (folderId != null) {

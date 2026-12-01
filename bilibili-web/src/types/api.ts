@@ -163,8 +163,8 @@ export interface CollectionFolder {
   id: number
   name: string
   isPublic: boolean
-  description: string
-  coverUrl: string
+  description: string | null
+  coverUrl: string | null
   videoCount: number
 }
 

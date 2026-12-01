@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { mockCollections } from './mockCollections'
 
 const user = { id: 11, username: 'creator', nickname: 'Creator', avatar: '', role: 'user' }
 const ok = (data: unknown) => ({ success: true, errorMsg: null, data, total: null })
@@ -60,6 +61,7 @@ async function mockGateway(page: Page, options: {
   draftRecovery?: boolean
   watchHistory?: MockHistory
   failFirstReadAll?: boolean
+  failFirstCollectionAdd?: boolean
 } = {}) {
   const playableVideo = await readFile(new URL('./fixtures/black-2s.webm', import.meta.url))
   let loggedIn = false
@@ -74,10 +76,6 @@ async function mockGateway(page: Page, options: {
   const readNotifications = new Set<string>()
   const submissions: unknown[] = []
   const watchHistory: MockHistory = options.watchHistory ?? new Map()
-  const collectionRows = [0, 31].map((folderId, index) => ({
-    id: index + 1, videoId: 77, folderId, title: '测试作品', coverUrl: null, duration: 2,
-    authorName: 'Creator', viewCount: 1, createTime: '2026-09-22T12:00:00',
-  }))
   const checkTokens: string[] = []
   await page.route(/^https?:\/\/[^/]+\/api\//, async route => {
     const request = route.request()
@@ -223,23 +221,6 @@ async function mockGateway(page: Page, options: {
         ? { items: [video], nextCursor: { publishedAt: video.publishedAt, videoId: video.id } }
         : { items: [], nextCursor: null })
     }
-    if (path === '/api/collection/folders') {
-      return fulfill([
-        { id: 0, name: '默认收藏夹', videoCount: collectionRows.filter(row => row.folderId === 0).length },
-        { id: 31, name: '学习收藏', videoCount: collectionRows.filter(row => row.folderId === 31).length },
-      ])
-    }
-    if (path === '/api/collection/list') {
-      const folderId = new URL(request.url()).searchParams.get('folderId')
-      const results = folderId === null ? collectionRows : collectionRows.filter(row => row.folderId === Number(folderId))
-      return route.fulfill({ json: { ...ok(results), total: results.length } })
-    }
-    if (path === '/api/collection' && method === 'DELETE') {
-      const { videoId, folderId } = request.postDataJSON() as { videoId: number; folderId: number }
-      const index = collectionRows.findIndex(row => row.videoId === videoId && row.folderId === folderId)
-      if (index >= 0) collectionRows.splice(index, 1)
-      return fulfill({ collected: false })
-    }
     if (path === '/api/creator/analytics' && method === 'GET') return fulfill({
       startDate: '2026-09-16', endDate: '2026-09-22',
       totals: { viewCount: 12, likeCount: 3, collectCount: 2, commentCount: 1, danmuCount: 4 },
@@ -263,6 +244,7 @@ async function mockGateway(page: Page, options: {
     }
     throw new Error(`Unexpected API request: ${method} ${path}`)
   })
+  await mockCollections(page, user.id, options.failFirstCollectionAdd)
   await page.route('**/media/**', route => {
     const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || '')
     const headers = { 'Accept-Ranges': 'bytes' }
@@ -473,6 +455,49 @@ test('my collections filters folders and removes only the selected collection', 
   await folder.selectOption({ label: '默认收藏夹' })
   await expect(videos).toHaveCount(1)
   await expect(videos).toHaveAttribute('href', '/video/77')
+})
+
+test('custom folders can be edited and selected from a video without changing other folders', async ({ page }) => {
+  await mockGateway(page, { failFirstCollectionAdd: true })
+  await login(page, '/collections')
+  const filter = page.getByRole('combobox', { name: '收藏夹', exact: true })
+  await filter.selectOption({ label: '默认收藏夹' })
+  await expect(page.getByRole('button', { name: '编辑收藏夹' })).toHaveCount(0)
+  await page.getByRole('button', { name: '新建收藏夹' }).click()
+  await page.getByLabel('收藏夹名称').fill('课程')
+  await page.getByLabel('简介（选填）').fill('课后复习')
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(filter).toHaveValue('32')
+  await expect(page.getByText('课后复习', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '编辑收藏夹' }).click()
+  await page.getByLabel('收藏夹名称').fill('后端课程')
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(filter.locator('option:checked')).toHaveText('后端课程')
+
+  await page.goto('/video/77')
+  const trigger = page.getByRole('button', { name: '已收藏', exact: true })
+  await trigger.click()
+  const picker = page.getByRole('dialog', { name: '收藏到' })
+  const defaultFolder = picker.getByRole('button', { name: '默认收藏夹' })
+  const customFolder = picker.getByRole('button', { name: '后端课程' })
+  await expect(defaultFolder).toHaveAttribute('aria-pressed', 'true')
+  await expect(customFolder).toHaveAttribute('aria-pressed', 'false')
+  await customFolder.click()
+  await expect(picker.getByRole('alert')).toHaveText('收藏暂不可用')
+  await expect(customFolder).toHaveAttribute('aria-pressed', 'false')
+  await customFolder.click()
+  await expect(customFolder).toHaveAttribute('aria-pressed', 'true')
+
+  await page.reload()
+  await trigger.click()
+  await expect(customFolder).toHaveAttribute('aria-pressed', 'true')
+  await picker.getByRole('link', { name: '管理我的收藏' }).click()
+  await filter.selectOption({ label: '后端课程' })
+  await page.getByRole('link', { name: /测试作品/ }).click()
+  await trigger.click()
+  await customFolder.click()
+  await expect(customFolder).toHaveAttribute('aria-pressed', 'false')
+  await expect(defaultFolder).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('following feed requires login and keeps the first page while retrying its cursor', async ({ page }) => {

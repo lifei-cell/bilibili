@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bookmark, CheckCircle2, Eye, Flag, Heart, MessageCircle, Send, Share2, UserPlus } from 'lucide-vue-next'
+import { CheckCircle2, Eye, Flag, Heart, MessageCircle, Send, Share2, UserPlus } from 'lucide-vue-next'
 import Hls from 'hls.js'
 import { danmuApi, governanceApi, socialApi, videoApi } from '@/api'
+import VideoCollectionButton from '@/components/VideoCollectionButton.vue'
 import WatchLaterButton from '@/components/WatchLaterButton.vue'
 import { useCommentFocus } from '@/composables/useCommentFocus'
 import { usePlaybackHistory } from '@/composables/usePlaybackHistory'
@@ -24,7 +25,6 @@ const comments = ref<CommentItem[]>([])
 const danmus = ref<DanmuItem[]>([])
 const selectedQuality = ref('')
 const liked = ref(false)
-const collected = ref(false)
 const following = ref(false)
 const commentText = ref('')
 const replyText = ref('')
@@ -211,13 +211,6 @@ async function toggleFollow() {
   finally { actionLoading.value = '' }
 }
 
-async function toggleCollect() {
-  if (!requireAuth()) return
-  actionLoading.value = 'collect'
-  try { await socialApi.collect(videoId.value, collected.value); collected.value = !collected.value }
-  finally { actionLoading.value = '' }
-}
-
 async function publishComment() {
   if (!requireAuth() || !commentText.value.trim()) return
   actionLoading.value = 'comment'
@@ -354,7 +347,7 @@ onBeforeUnmount(() => { danmuConnection?.dispose(); hls?.destroy() })
 
           <div class="interaction-bar">
             <button :class="{ active: liked }" :disabled="actionLoading === 'like'" @click="toggleLike"><Heart :size="22" :fill="liked ? 'currentColor' : 'none'" /><span>{{ formatCount(detail.stats.likeCount) }}</span></button>
-            <button :class="{ active: collected }" :disabled="actionLoading === 'collect'" @click="toggleCollect"><Bookmark :size="22" :fill="collected ? 'currentColor' : 'none'" /><span>{{ collected ? '已收藏' : '收藏' }}</span></button>
+            <VideoCollectionButton :video-id="detail.id" />
             <WatchLaterButton :video-id="detail.id" />
             <button @click="share"><Share2 :size="22" /><span>分享</span></button>
             <button @click="reportOpen = !reportOpen"><Flag :size="22" /><span>举报</span></button>

@@ -37,6 +37,17 @@ public interface CollectionMapper extends BaseMapper<Collection> {
     Long countPublishedVideo(@Param("videoId") Long videoId);
 
     @Select("""
+            select c.folder_id
+            from collection c
+            join video v on v.id = c.video_id and v.status = 1 and v.deleted = 0
+            left join collection_folder f on f.id = c.folder_id and f.user_id = c.user_id and f.deleted = 0
+            where c.user_id = #{userId} and c.video_id = #{videoId} and c.status = 1
+              and (c.folder_id = 0 or f.id is not null)
+            order by c.folder_id
+            """)
+    List<Long> selectActiveFolderIds(@Param("userId") long userId, @Param("videoId") long videoId);
+
+    @Select("""
             <script>
             select c.id, c.video_id, c.folder_id, v.title, v.cover_url, v.duration,
                    u.nickname as author_name, coalesce(s.view_count, 0) as view_count,
