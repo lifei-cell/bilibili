@@ -88,6 +88,15 @@ public class CollectionController {
         return Result.ok();
     }
 
+    @DeleteMapping("/folder/{folderId}")
+    public Result<Void> deleteFolder(
+            @PathVariable @Min(1) Long folderId,
+            @RequestHeader(value = ACCOUNT_HEADER, required = false) Long expectedAccount) {
+        checkAccount(expectedAccount);
+        collectionService.deleteFolder(folderId);
+        return Result.ok();
+    }
+
     @GetMapping("/folders")
     public ResponseEntity<Result<List<CollectionFolderVO>>> getFolders() {
         List<CollectionFolderVO> result = collectionService.getFolders();

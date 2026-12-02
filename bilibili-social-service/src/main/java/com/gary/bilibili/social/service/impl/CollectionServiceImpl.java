@@ -159,6 +159,26 @@ public class CollectionServiceImpl implements CollectionService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteFolder(Long folderId) {
+        Long userId = StpUtil.getLoginIdAsLong();
+        CollectionFolder folder = collectionFolderMapper.lockFolder(folderId, userId);
+        if (folder == null) {
+            throw new BusinessException("收藏夹不存在或无权访问");
+        }
+        if (Integer.valueOf(1).equals(folder.getDeleted())) {
+            return;
+        }
+        List<CollectionMapper.Removal> removals = collectionMapper.selectFolderRemovals(userId, folderId);
+        collectionMapper.deactivateFolder(userId, folderId);
+        collectionFolderMapper.softDelete(folderId, userId);
+        for (CollectionMapper.Removal removal : removals) {
+            interactionStats.changeCollections(removal.videoId(), -1);
+            analyticsDirtyPublisher.publish(removal.videoId(), removal.createdDate());
+        }
+    }
+
+    @Override
     public List<CollectionFolderVO> getFolders() {
         Long userId = StpUtil.getLoginIdAsLong();
         List<CollectionFolderVO> result = new ArrayList<>();
@@ -202,11 +222,7 @@ public class CollectionServiceImpl implements CollectionService {
     }
 
     private CollectionFolder loadOwnedFolder(Long userId, Long folderId) {
-        CollectionFolder folder = collectionFolderMapper.selectOne(
-                new LambdaQueryWrapper<CollectionFolder>()
-                        .eq(CollectionFolder::getId, folderId)
-                        .eq(CollectionFolder::getUserId, userId)
-                        .eq(CollectionFolder::getDeleted, 0));
+        CollectionFolder folder = collectionFolderMapper.lockOwnedFolder(folderId, userId);
         if (folder == null) {
             throw new BusinessException("收藏夹不存在或无权访问");
         }

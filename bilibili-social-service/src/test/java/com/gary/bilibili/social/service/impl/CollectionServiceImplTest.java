@@ -19,6 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -144,6 +145,45 @@ class CollectionServiceImplTest {
             assertThat(result.getRecords()).singleElement()
                     .satisfies(item -> assertThat(item.getVideoId()).isEqualTo(10001L));
         }
+    }
+
+    @Test
+    void shouldDeleteOnlyThisFolderAndRecalculateAffectedVideos() {
+        CollectionFolder folder = new CollectionFolder();
+        folder.setId(10L);
+        when(collectionFolderMapper.lockFolder(10L, 1L)).thenReturn(folder);
+        when(collectionMapper.selectFolderRemovals(1L, 10L)).thenReturn(List.of(
+                new CollectionMapper.Removal(10001L, LocalDate.of(2026, 9, 22)),
+                new CollectionMapper.Removal(10002L, LocalDate.of(2026, 9, 23))));
+
+        try (MockedStatic<StpUtil> stpUtil = mockStatic(StpUtil.class)) {
+            stpUtil.when(StpUtil::getLoginIdAsLong).thenReturn(1L);
+            collectionService.deleteFolder(10L);
+        }
+
+        verify(collectionMapper).deactivateFolder(1L, 10L);
+        verify(collectionFolderMapper).softDelete(10L, 1L);
+        verify(interactionStats).changeCollections(10001L, -1);
+        verify(interactionStats).changeCollections(10002L, -1);
+        verify(analyticsDirtyPublisher).publish(10001L, LocalDate.of(2026, 9, 22));
+        verify(analyticsDirtyPublisher).publish(10002L, LocalDate.of(2026, 9, 23));
+    }
+
+    @Test
+    void shouldKeepRepeatedFolderDeletionIdempotent() {
+        CollectionFolder folder = new CollectionFolder();
+        folder.setId(10L);
+        folder.setDeleted(1);
+        when(collectionFolderMapper.lockFolder(10L, 1L)).thenReturn(folder);
+
+        try (MockedStatic<StpUtil> stpUtil = mockStatic(StpUtil.class)) {
+            stpUtil.when(StpUtil::getLoginIdAsLong).thenReturn(1L);
+            collectionService.deleteFolder(10L);
+        }
+
+        verify(collectionMapper, never()).deactivateFolder(anyLong(), anyLong());
+        verify(interactionStats, never()).changeCollections(anyLong(), anyInt());
+        verify(analyticsDirtyPublisher, never()).publish(anyLong(), any());
     }
 
     private CollectionDTO buildRequest(Long videoId, Long folderId) {

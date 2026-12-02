@@ -29,4 +29,8 @@ export const collectionApi = {
     apiRequest<void>({
       method: 'PUT', url: `${path}/folder/${folderId}`, data, headers: accountHeader(account), signal,
     }),
+  deleteFolder: (account: number, folderId: number, signal: AbortSignal) =>
+    apiRequest<void>({
+      method: 'DELETE', url: `${path}/folder/${folderId}`, headers: accountHeader(account), signal,
+    }),
 }

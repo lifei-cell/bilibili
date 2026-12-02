@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 
-export async function mockCollections(page: Page, account: number, failFirstAdd = false) {
+export async function mockCollections(page: Page, account: number, failFirstAdd = false, failFirstDelete = false) {
   const video = {
     videoId: 77, title: '测试作品', coverUrl: null, duration: 2,
     authorName: 'Creator', viewCount: 1, createTime: '2026-09-22T12:00:00',
@@ -13,6 +13,7 @@ export async function mockCollections(page: Page, account: number, failFirstAdd 
   let nextRow = rows.length + 1
   let nextFolder = 32
   let shouldFail = failFirstAdd
+  let shouldFailDelete = failFirstDelete
 
   await page.route(/^https?:\/\/[^/]+\/api\/collection(?:[/?]|$)/, route => {
     const request = route.request()
@@ -41,9 +42,20 @@ export async function mockCollections(page: Page, account: number, failFirstAdd 
       folders.push(folder)
       return fulfill(folder)
     }
-    if (path.startsWith('/folder/') && method === 'PUT') {
+    if (path.startsWith('/folder/') && (method === 'PUT' || method === 'DELETE')) {
       const folder = folders.find(item => item.id === Number(path.split('/').at(-1)))
       if (!folder) throw new Error(`Unknown collection folder: ${path}`)
+      if (method === 'DELETE') {
+        if (shouldFailDelete) {
+          shouldFailDelete = false
+          return route.fulfill({ status: 503, json: { success: false, errorMsg: '删除暂不可用' } })
+        }
+        folders.splice(folders.indexOf(folder), 1)
+        for (let index = rows.length - 1; index >= 0; index--) {
+          if (rows[index].folderId === folder.id) rows.splice(index, 1)
+        }
+        return fulfill(null)
+      }
       const { name, description } = request.postDataJSON()
       Object.assign(folder, { name, description })
       return fulfill(null)

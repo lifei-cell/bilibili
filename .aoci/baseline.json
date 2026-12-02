@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-18T15:31:50Z",
-  "updated_at": "2026-12-01T01:43:12Z",
+  "updated_at": "2026-12-02T02:20:29Z",
   "files": {
     ".env.prod.example": {
       "role": "index",
@@ -2789,9 +2789,9 @@
     },
     "bilibili-web/e2e/journey.spec.ts": {
       "role": "observe",
-      "sha256": "894621bae9ef3dd97cef38287ae432c18775b790933c05a13a8c3bc593145ad0",
-      "size": 32486,
-      "normalized_sha256": "894621bae9ef3dd97cef38287ae432c18775b790933c05a13a8c3bc593145ad0"
+      "sha256": "a54de07aedd97f1ed1ebb4f99efd430f9ef04055b9334ae419162c3be1d5803b",
+      "size": 33997,
+      "normalized_sha256": "a54de07aedd97f1ed1ebb4f99efd430f9ef04055b9334ae419162c3be1d5803b"
     },
     "bilibili-web/e2e/mockCollections.ts": {
       "role": "index",

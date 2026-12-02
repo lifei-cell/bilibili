@@ -13,6 +13,8 @@ import java.util.List;
 
 public interface CollectionMapper extends BaseMapper<Collection> {
 
+    record Removal(Long videoId, LocalDate createdDate) {}
+
     @Update("update collection set status = 1 where user_id = #{userId} and video_id = #{videoId} and folder_id = #{folderId} and status = 0")
     int activate(@Param("userId") Long userId,
                  @Param("videoId") Long videoId,
@@ -27,6 +29,12 @@ public interface CollectionMapper extends BaseMapper<Collection> {
     int deactivate(@Param("userId") Long userId,
                    @Param("videoId") Long videoId,
                    @Param("folderId") Long folderId);
+
+    @Select("select distinct video_id, date(create_time) as created_date from collection where user_id = #{userId} and folder_id = #{folderId} and status = 1")
+    List<Removal> selectFolderRemovals(@Param("userId") Long userId, @Param("folderId") Long folderId);
+
+    @Update("update collection set status = 0 where user_id = #{userId} and folder_id = #{folderId} and status = 1")
+    int deactivateFolder(@Param("userId") Long userId, @Param("folderId") Long folderId);
 
     @Select("select date(create_time) from collection where user_id = #{userId} and video_id = #{videoId} and folder_id = #{folderId} limit 1")
     LocalDate selectCreatedDate(@Param("userId") Long userId,
@@ -57,6 +65,9 @@ public interface CollectionMapper extends BaseMapper<Collection> {
             join sys_user u on u.id = v.user_id and u.deleted = 0
             left join video_stats s on s.video_id = v.id
             where c.user_id = #{userId} and c.status = 1
+              and (c.folder_id = 0 or exists (
+                  select 1 from collection_folder f
+                  where f.id = c.folder_id and f.user_id = c.user_id and f.deleted = 0))
             <if test="folderId != null">
                 and c.folder_id = #{folderId}
             </if>
@@ -74,6 +85,9 @@ public interface CollectionMapper extends BaseMapper<Collection> {
             select count(*) from collection c
             join video v on v.id = c.video_id and v.status = 1 and v.deleted = 0
             where c.user_id = #{userId} and c.status = 1
+              and (c.folder_id = 0 or exists (
+                  select 1 from collection_folder f
+                  where f.id = c.folder_id and f.user_id = c.user_id and f.deleted = 0))
             <if test="folderId != null">
                 and c.folder_id = #{folderId}
             </if>

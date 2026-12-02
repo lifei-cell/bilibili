@@ -23,5 +23,7 @@ public interface CollectionService {
 
     void updateFolder(Long folderId, CollectionFolderUpdateDTO request);
 
+    void deleteFolder(Long folderId);
+
     List<CollectionFolderVO> getFolders();
 }

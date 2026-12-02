@@ -500,6 +500,31 @@ test('custom folders can be edited and selected from a video without changing ot
   await expect(defaultFolder).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('deleting a collection folder retries safely and preserves other folders', async ({ page }) => {
+  await mockGateway(page)
+  await mockCollections(page, user.id, false, true)
+  await login(page, '/collections')
+  const filter = page.getByRole('combobox', { name: '收藏夹', exact: true })
+  await filter.selectOption('31')
+  await page.getByRole('button', { name: '删除收藏夹' }).click()
+  const dialog = page.getByRole('dialog', { name: '删除「学习收藏」？' })
+  await expect(dialog).toContainText('不影响默认收藏夹或其他收藏夹')
+  await dialog.getByRole('button', { name: '确认删除' }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('删除暂不可用')
+  await expect(filter).toHaveValue('31')
+
+  await dialog.getByRole('button', { name: '确认删除' }).click()
+  await expect(filter).toHaveValue('')
+  await expect(filter.locator('option:checked')).toHaveText('全部收藏')
+  await expect(filter.locator('option')).toHaveText(['全部收藏', '默认收藏夹'])
+  await expect(page.locator('.library-list')).toContainText('默认收藏夹')
+  await page.getByRole('link', { name: /测试作品/ }).click()
+  await page.getByRole('button', { name: '已收藏', exact: true }).click()
+  const picker = page.getByRole('dialog', { name: '收藏到' })
+  await expect(picker.getByRole('button', { name: '默认收藏夹' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(picker.getByRole('button', { name: '学习收藏' })).toHaveCount(0)
+})
+
 test('following feed requires login and keeps the first page while retrying its cursor', async ({ page }) => {
   await mockGateway(page)
   await page.goto('/')
