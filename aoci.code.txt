@@ -351,7 +351,7 @@ BilibiliSocialApplication.java[EB3T]: F:启动社交服务并启用数据映射�
 SocialConstant.java[CB4T]: F:统一互动状态、点赞目标、默认收藏夹及社交缓存键 | R:- | A:TARGET_VIDEO,TARGET_COMMENT,DEFAULT_FOLDER_ID | S:目标1是视频，2是评论，默认收藏夹ID为0
 
 ===/<repository>/bilibili-social-service/src/main/java/com/gary/bilibili/social/controller/===
-CollectionController.java[EB5S]: F:提供账号视频收藏状态、增删、分页和收藏夹管理端点 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/service/CollectionService.java | A:/api/collection,/status/{videoId},/list,/folder,/folders,X-Collection-Account | S:读响应禁止缓存。旧写入可省略账号头，提供时必须与登录会话相符。列表单页上限100
+CollectionController.java[EB5S]: F:提供账号视频收藏状态、增删、分页和收藏夹增改删端点 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/service/CollectionService.java | A:/api/collection,/folder/{folderId},/status/{videoId},/list,/folders,X-Collection-Account | S:读响应禁止缓存。写入可省略账号头，提供时必须与登录会话相符。列表单页上限100
 CommentController.java[EB5T]: F:提供评论创建、按视频分页、按目标评论定位评论串及删除接口 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/service/CommentService.java | A:/api/comment,/list/{videoId},/thread/{videoId}/{commentId} | S:分页默认按热度，只接受hot或new
 FollowController.java[EB5T]: F:提供关注、取消关注、关注状态、关注列表与粉丝列表 | R:- | A:/api/follow,/status/{userId},/following/{userId},/follower/{userId} | S:-
 LikeController.java[EB4T]: F:开放视频或评论点赞、取消与状态查询 | R:- | A:/api/like,/status | S:查询目标类型限定为1或2
@@ -374,8 +374,8 @@ UserLike.java[PD2T]: F:映射用户对不同目标类型的点赞状态与时间
 GlobalExceptionHandler.java[EB3T]: F:将社交业务、认证和请求异常转为统一响应 | R:- | A:GlobalExceptionHandler | S:未登录返回HTTP 401
 
 ===/<repository>/bilibili-social-service/src/main/java/com/gary/bilibili/social/mapper/===
-CollectionFolderMapper.java[PD4T]: F:统计虚拟默认夹的收藏数，维护自定义夹拥有者下的计数 | R:- | A:countDefaultFolderVideos,incrementVideoCount | S:更新只作用于未删除且属指定用户的夹，计数下限为0
-CollectionMapper.java[PD5T]: F:按账号、视频和夹维护收藏关系，查询可见视频投影和已收藏夹ID | R:database://bilibili-mysql/bilibili/collection,database://bilibili-mysql/bilibili/collection_folder,database://bilibili-mysql/bilibili/video | A:activate,insertActive,deactivate,selectActiveFolderIds,selectCollectionList | S:恢复停用记录时改状态。状态查询要求视频公开未删，自定义夹还须归属该账号且未删除，默认夹无需关联行
+CollectionFolderMapper.java[PD4T]: F:统计默认夹收藏数，维护自定义夹计数并软删本人夹 | R:- | A:countDefaultFolderVideos,lockFolder,softDelete,incrementVideoCount | S:软删可锁定已删记录以支持幂等。普通计数更新只作用于未删除且属指定用户的夹，计数下限为0
+CollectionMapper.java[PD5T]: F:按账号、视频和夹维护收藏关系，查询可见收藏及夹内待删关系 | R:database://bilibili-mysql/bilibili/collection,database://bilibili-mysql/bilibili/collection_folder,database://bilibili-mysql/bilibili/video | A:关系激活/停用,状态与列表查询,夹内批量移除 | S:恢复停用记录时改状态。夹内删除先取有效关系再批量停用。状态和列表过滤要求视频公开未删，自定义夹还须归属本人且未删除，默认夹无需关联行
 CommentMapper.java[PD5S]: F:读取顶层评论、可见评论串及有序回复，并更新点赞和软删除状态 | R:database://bilibili-mysql/bilibili/comment,database://bilibili-mysql/bilibili/video | A:selectTopLevel,selectThread,selectReplies,markDeleted,selectAffectedDates | S:定位须匹配公开视频和可见目标与根评论，根的parent_id为0。软删返回实际变化行数
 FollowMapper.java[PD5T]: F:激活或停用关注边，并查询关注状态、关注和粉丝分页 | R:- | A:activate,insertActive,deactivate,selectFollowing | S:列表只拼接启用且未删用户
 LikeMapper.java[PD5T]: F:条件更新点赞状态及检查可点赞的视频和评论 | R:- | A:activate,insertActive,deactivate,countActive,selectCreatedDate | S:切换基于当前激活状态，旧记录首创日期可供重算
@@ -389,13 +389,13 @@ UserPage.java[CB2T]: F:组合关注或粉丝用户分页与总数 | R:- | A:reco
 UserRow.java[PD2T]: F:保存社交分页查询所需用户ID、昵称、头像及签名 | R:- | A:UserRow | S:-
 
 ===/<repository>/bilibili-social-service/src/main/java/com/gary/bilibili/social/service/===
-CollectionService.java[AB3T]: F:定义收藏增删、单视频的夹状态、收藏分页和文件夹读写服务契约 | R:- | A:collect,uncollect,getActiveFolderIds,getList,createFolder,updateFolder | S:-
+CollectionService.java[AB3T]: F:定义收藏增删、单视频夹状态、收藏分页和收藏夹读写删除契约 | R:- | A:收藏增删,状态读取,可见分页,收藏夹生命周期 | S:-
 CommentService.java[AB3T]: F:定义按视频创建、分页读取、定位评论串及删除评论的服务接口 | R:- | A:create,getList,getThread,delete | S:-
 FollowService.java[AB3T]: F:定义关注关系变更、状态及双方用户分页 | R:- | A:follow,unfollow,getStatus,getFollowing,getFollowers | S:-
 LikeService.java[AB3T]: F:定义点赞、取消与目标相对当前用户的状态查询 | R:- | A:like,unlike,getStatus | S:-
 
 ===/<repository>/bilibili-social-service/src/main/java/com/gary/bilibili/social/service/impl/===
-CollectionServiceImpl.java[AB6M]: F:负责当前账号的收藏关系、按视频读取已收藏夹、夹管理和可见收藏分页 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/mapper/CollectionMapper.java,code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/social/VideoInteractionStats.java | A:collect,uncollect,getActiveFolderIds,getList,createFolder,updateFolder | S:状态确实变化才在同一事务改视频计数及发布统计重算。默认夹ID为0，自定义夹读写按账号资格校验
+CollectionServiceImpl.java[AB6M]: F:负责当前账号的收藏关系、已收藏夹读取、可见分页及收藏夹生命周期 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/mapper/CollectionMapper.java,code:bilibili-social-service/src/main/java/com/gary/bilibili/social/mapper/CollectionFolderMapper.java | A:收藏增删,状态读取,可见分页,收藏夹生命周期 | S:状态确实变化才在同一事务改视频计数及发布统计重算。删除夹先锁本人记录，已软删则幂等返回；否则停用夹内有效关系、软删夹、清零计数，并按原收藏日期逐视频扣数
 CommentServiceImpl.java[AB7M]: F:校验并创建评论或回复，组装分页评论树或定位指定评论串，按归属授权删除 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/mapper/CommentMapper.java,code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/social/VideoInteractionStats.java | A:create,getList,getThread,delete | S:回复只能绑定同视频顶层评论。定位从目标找到根并加载其回复。删除按实际软删行数扣减视频计数，标记受影响日期重算
 FollowServiceImpl.java[AB5S]: F:变更关注关系、维护 Redis 集合并分页查询关系两端 | R:- | A:follow,unfollow,getStatus,getFollowing,getFollowers | S:禁止关注自己，已有未激活边优先恢复
 LikeServiceImpl.java[AB6S]: F:维护视频和评论的点赞状态及关系缓存，编排计数与创作者统计 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/mapper/LikeMapper.java,code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/social/VideoInteractionStats.java | A:like,unlike,getStatus | S:数据库状态实际变化才在同一事务更新对应目标计数。只有视频点赞标记创作者统计
@@ -419,7 +419,7 @@ application-prod.yml[FC4T]: F:通过环境变量提供生产社交服务的连�
 application.yml[FC4T]: F:声明社交服务的端口、数据库、Flyway、Redis、Nacos与消息连接 | R:code:bilibili-common-observability/src/main/resources/observability.yml | A:bilibili-social-service,8084,spring.flyway | S:默认dev，既有数据库由Flyway以版本0作为基线接管
 
 ===/<repository>/bilibili-social-service/src/test/java/com/gary/bilibili/social/service/impl/===
-CollectionServiceImplTest.java[TB4S]: F:验证默认夹、自定义夹与分页，断言重复收藏不再次更新视频计数 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/service/impl/CollectionServiceImpl.java | A:shouldNotIncrementCountForRepeatedCollection | S:-
+CollectionServiceImplTest.java[TB4S]: F:验证收藏夹管理、分页、重复收藏及删除夹的计数与统计联动 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/service/impl/CollectionServiceImpl.java | A:shouldNotIncrementCountForRepeatedCollection,shouldDeleteOnlyThisFolderAndRecalculateAffectedVideos,shouldKeepRepeatedFolderDeletionIdempotent | S:重复删除已软删夹不再停用关系、改计数或发布统计
 CommentServiceImplTest.java[TB4S]: F:验证评论创建限流、回复嵌套、回复定位与视频作者删除评论树 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/service/impl/CommentServiceImpl.java | A:shouldResolveAReplyToItsVisibleThread,shouldAllowVideoAuthorToDeleteCommentTree | S:以实际软删行数断言视频评论计数扣减
 FollowServiceImplTest.java[TB4T]: F:验证关注状态与缓存一致、重复关注、自关注拒绝及列表分页 | R:- | A:FollowServiceImplTest | S:-
 LikeServiceImplTest.java[TB4S]: F:验证重复视频点赞不再更新计数、评论点赞及目标存在校验 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/service/impl/LikeServiceImpl.java | A:shouldNotIncrementCountForRepeatedLike,shouldUpdateCommentLikeCountDirectly | S:-
@@ -759,7 +759,7 @@ http.ts[II7S]: F:处理统一 API 包装、请求访问令牌及401后的刷新�
 index.ts[IB5S]: F:封装账号、消息、视频、搜索、关注点赞评论、上传转码及投稿的网关接口 | R:code:bilibili-web/src/api/http.ts | A:userApi,videoApi,searchApi,socialApi,uploadApi,creatorApi | S:视频列表、检索和联想支持取消。消息和动态游标传beforeTime与beforeId，批量已读绑定预期账号头
 watchHistory.ts[II6T]: F:封装账号历史查询、待续播筛选、进度写入和同页在途写入等待 | R:code:bilibili-web/src/api/http.ts,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchHistoryController.java | A:watchHistoryApi,trackWatchHistoryWrite,waitForWatchHistoryWrites | S:每项请求携带账号快照头。进度保存优先用支持离页继续提交的Fetch适配器，回退XHR
 watchLater.ts[II5T]: F:封装账号稍后再看的分页和单视频状态读写 | R:code:bilibili-web/src/api/http.ts,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchLaterController.java | A:watchLaterApi,WatchLaterEntry,beforeId | S:每次请求绑定预期账号，支持在导航或账号变化时取消
-collections.ts[II5T]: F:封装账号收藏夹读写、视频夹状态、收藏分页和单夹增删请求 | R:code:bilibili-web/src/api/http.ts,code:bilibili-social-service/src/main/java/com/gary/bilibili/social/controller/CollectionController.java | A:collectionApi,folders,list,status,setSaved,CollectionFolderInput | S:写入携带账号快照头，所有请求接受取消信号
+collections.ts[II5T]: F:封装账号收藏夹读写删除、视频夹状态和收藏分页请求 | R:code:bilibili-web/src/api/http.ts,code:bilibili-social-service/src/main/java/com/gary/bilibili/social/controller/CollectionController.java | A:collectionApi,视频状态与分页,收藏保存,收藏夹生命周期,CollectionFolderInput | S:写入携带账号快照头，所有请求接受取消信号
 
 ===/<repository>/bilibili-web/src/components/===
 EmptyState.vue[CU2T]: F:渲染可配置标题和说明的列表空状态 | R:- | A:title,description | S:-
@@ -803,7 +803,7 @@ SearchView.vue[EU5S]: F:同步搜索页的关键词、分区及排序，呈现�
 UploadView.vue[EB6T]: F:提供视频选择、上传进度、草稿提示、转码状态重试和投稿审核反馈 | R:code:bilibili-web/src/composables/useVideoSubmission.ts,code:bilibili-web/src/views/CreatorSubmissionsView.vue | A:UploadView.vue,重试状态查询,清空草稿 | S:草稿仅在当前浏览器恢复，手填封面优先于转码预览，投稿结果按服务端状态提示待审或风控未通过
 VideoView.vue[EU7L]: F:组合HLS播放、云端续播、画质切换、弹幕、评论定位和视频互动 | R:code:bilibili-web/src/composables/usePlaybackHistory.ts,code:bilibili-web/src/composables/useCommentFocus.ts,code:bilibili-web/src/services/danmuConnection.ts,code:bilibili-web/src/components/WatchLaterButton.vue,code:bilibili-web/src/components/VideoCollectionButton.vue | A:load,changeQuality,sendDanmu,attachSource | S:并行准备续播后载入视频。切视频或画质前提交旧进度，换画质保留位置和播放状态，离页释放HLS及弹幕连接
 CreatorSubmissionsView.vue[EU5S]: F:分页查看本人投稿、从消息定位单件稿件并提交驳回后的改稿 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/components/SubmissionResubmitForm.vue | A:load,resubmit,/creator/submissions | S:video查询参数只加载指定稿件，常规列表可按状态筛选。重提后重新加载，只给已发布投稿提供公开查看入口
-CollectionsView.vue[EU5S]: F:按夹分页浏览和移除收藏视频，并创建、编辑本人收藏夹 | R:code:bilibili-web/src/api/collections.ts,code:bilibili-web/src/components/CollectionFolderEditor.vue,code:bilibili-web/src/components/LibraryVideoRow.vue | A:load,saveFolder,remove,/collections | S:省略夹ID表示全部，0是不可编辑的默认夹。创建成功切换到新夹，移除使用视频所在的夹。账号变化时清页并取消旧请求
+CollectionsView.vue[EU5S]: F:按夹分页浏览和移除收藏视频，并创建、编辑、删除本人收藏夹 | R:code:bilibili-web/src/api/collections.ts,code:bilibili-web/src/components/CollectionFolderEditor.vue,code:bilibili-web/src/components/LibraryVideoRow.vue | A:load,saveFolder,requestDelete,deleteFolder,remove,/collections | S:省略夹ID表示全部，0是不可编辑删除的默认夹。删除先确认，失败保留目标以便重试，成功后清空筛选并重载第一页。创建成功切换到新夹，移除使用视频所在的夹。账号变化时清页并取消旧请求
 WatchHistoryView.vue[EU5S]: F:展示账号云端观看历史、续播进度和单条删除操作 | R:code:bilibili-web/src/api/watchHistory.ts,code:bilibili-web/src/services/watchHistory.ts,code:bilibili-web/src/components/LibraryVideoRow.vue | A:/history,reload,remove | S:打开和窗口聚焦时刷新。先等同页提交并尝试补录，账号切换取消旧请求并清除列表
 FollowingFeedView.vue[EU5T]: F:展示当前账号的关注动态，复用视频卡片并提供刷新、游标续页和空列表入口 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/components/VideoCard.vue | A:load,/following | S:续页失败保留已加载内容和游标，账号变化取消请求并清除旧动态，卡片日期使用实际发布时间
 NotificationsView.vue[EU5S]: F:呈现评论与审核消息、打开目标并标为已读，提供账号级批量已读操作 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/stores/notifications.ts,code:bilibili-web/src/router/index.ts | A:load,destination,markOpened,markAllRead,/notifications | S:批量成功后取消在途列表请求并重载当前标签首屏，失败保留消息以便重试。账号变更隔离旧操作结果
@@ -963,7 +963,8 @@ VideoCounterSync.java[MR8T]: F:固定Redis计数批次，调用MySQL幂等写入
 ===/<repository>/bilibili-web/e2e/===
 realWatchHistory.ts[TU5S]: F:通过真实浏览器验证首页跨设备续播、删除同步及迟到进度拒绝 | R:code:bilibili-web/playwright.real.config.ts,code:bilibili-web/src/components/ContinueWatchingShelf.vue,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchHistoryController.java | A:loginCreator,verifyRealWatchHistory | S:独立浏览器上下文使用真实登录和HLS，首页进度及恢复位置与服务器记录比较，删除后旧播放器发送必须返回409
 realWatchLater.ts[TU5T]: F:用两个独立浏览器会话验证同账号稍后再看加入及移除同步 | R:code:bilibili-web/e2e/realWatchHistory.ts,code:bilibili-web/src/components/WatchLaterButton.vue | A:verifyRealWatchLater | S:第二个会话从真实清单移除后，第一个会话重新加载核对按钮状态
-mockCollections.ts[TU4T]: F:为Chromium旅程模拟可编辑收藏夹、单视频收藏状态及收藏分页 | R:code:bilibili-web/src/api/collections.ts | A:mockCollections,failFirstAdd | S:校验写入的账号头。指定首次添加失败后保留原状态供重试
+mockCollections.ts[TU4T]: F:为 Chromium 旅程模拟收藏夹编辑删除、收藏状态及分页 | R:code:bilibili-web/src/api/collections.ts | A:mockCollections,failFirstAdd,failFirstDelete | S:校验写入的账号头。指定首次添加或删除失败后保留原状态供重试；删除夹同时移除其收藏行
 
 ===/<repository>/bilibili-social-service/src/test/java/com/gary/bilibili/social/mapper/===
 CollectionStatusMySqlIT.java[TB5T]: F:用已迁移的MySQL和模拟HTTP会话验证收藏状态隔离、来源可见性与旧账号写入拒绝 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/controller/CollectionController.java,code:bilibili-social-service/src/main/java/com/gary/bilibili/social/mapper/CollectionMapper.java | A:returnsOnlyVisibleMembershipsAndRejectsWritesAfterAnAccountChange | S:真实执行Mapper SQL，会话由测试替换。用同视频跨账号及停用、已删、错归属夹区分边界
+CollectionFolderDeletionMySqlIT.java[TB4M]: F:用真实 MySQL 验证收藏夹删除的账号隔离、幂等与统计联动 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/service/impl/CollectionServiceImpl.java | A:deletesOnlyOwnedFolderMembershipsWithoutDoubleCountingRetries | S:覆盖账号头不符、越权、重复删除、保留其他夹关系及视频计数与创作者统计事件。事务由测试显式包裹
