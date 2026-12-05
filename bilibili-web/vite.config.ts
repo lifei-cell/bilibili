@@ -1,6 +1,10 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
+import process from 'node:process'
+
+const gatewayTarget = process.env.VITE_GATEWAY_URL
+  ?? `http://localhost:${process.env.GATEWAY_HOST_PORT ?? '8080'}`
 
 export default defineConfig({
   plugins: [vue()],
@@ -12,7 +16,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: gatewayTarget,
         changeOrigin: true,
         ws: true,
       },

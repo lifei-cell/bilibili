@@ -20,7 +20,7 @@
 | 转码故障 | `bash scripts/e2e/transcode-fault-matrix.sh` | Linux/WSL，真实 MySQL、MinIO、FFmpeg；视频模块及依赖，7 种故障场景 |
 | 前端质量 | `npm --prefix bilibili-web ci` 后执行 `npm --prefix bilibili-web run quality` | ESLint、Vitest、TypeScript 与生产构建 |
 | 模拟网关浏览器 | 在 `bilibili-web` 安装 `npx playwright install --with-deps chromium`，再执行 `npm run test:e2e` | 页面交互、401 刷新、分片恢复、弹幕重连与创作者统计；不证明真实后端链路 |
-| 完整发布验证 | 在 Linux/WSL 执行 `pwsh scripts/verification/release-validation.ps1 -RunBrowserE2e -RunFaultDrill` | 包含需要 FFmpeg 的后端转码故障矩阵、真实 Compose、浏览器、依赖故障演练与写链路 SLO |
+| 完整发布验证 | 在 Linux/WSL 执行 `scripts/verification/release-validation.sh --run-browser-e2e --run-fault-drill` | 包含需要 FFmpeg 的后端转码故障矩阵、真实 Compose、浏览器、依赖故障演练与写链路 SLO |
 
 完整发布验证会启动服务、产生测试数据并执行清理，须按 [README](../README.md) 准备工具与依赖。
 若固定 MinIO 测试镜像无法拉取，在同一 Linux/WSL Shell 中先
@@ -70,6 +70,29 @@ Redis 回滚至固定批次之前的旧快照时，可能失去用于去重的�
 - 定时/手动发布验证等待 backend、frontend、compose 三项门禁成功；其独立运行器也准备 MinIO 测试镜像。
 - 保留浏览器 trace、覆盖率、转码故障与发布验证附件。远端运行结果以 GitHub Actions 为准。
 - 若仓库分支保护曾将旧 `browser` job 设为必需检查，管理员需将其替换为现有 `Frontend quality`；本次未检查或修改远端保护规则。
+
+## 2026-12-04 本地发布验收
+
+在 WSL 上验证 `8a6518b`，使用 Docker Engine 29.9.1 和隔离的演示 Compose 测试卷。验收脚本已改为 Linux bash；
+由于 Windows Steam 占用宿主机 `127.0.0.1:8080`，本次通过 `GATEWAY_HOST_PORT=18080` 启动网关，
+Compose、k6 与 Vite 代理均使用同一端口。
+
+| 检查 | 结果 |
+| --- | --- |
+| 后端完整验证 | 189 项通过，59 份报告，零失败、错误或跳过；包含 7 项真实转码故障用例 |
+| 前端质量门禁 | ESLint、28 项 Vitest、TypeScript 类型检查和生产构建通过；播放页 chunk 仍有约 616 kB 提示 |
+| CPU 配额归一化自检 | 1 核、4 核与 cpuset 场景通过 |
+| 真实 Compose 链路 | 上传、转码、发布、播放、搜索、评论/点赞、弹幕、创作者统计、CDC 对账通过 |
+| 依赖故障演练 | RocketMQ、Redis、Elasticsearch 短时停机后 Outbox/Inbox、重建与对账恢复通过 |
+| 真实浏览器旅程 | 1 条 Chromium 用例通过，16.7 秒；覆盖驳回、重提、审核、搜索、评论、稍后再看与跨设备续播 |
+| 写链路 SLO | 播放 P95 35.30 ms、弹幕 P95 41.46 ms、互动 P95 136.00 ms；HTTP 与业务错误率均为 0 |
+| 资源与积压门禁 | 全部容器配额 CPU 与内存峰值低于门槛；RocketMQ 最大积压 8 条 |
+| 测试数据清理 | 通过 |
+
+上传单次 244 ms、转码单次 2,087 ms；报告绑定提交 SHA、工具环境和 Compose 展开配置。
+本地证据位于 `loadtest/results/release-validation-20261204-091733/`。
+该次运行的工作区包含未提交的验收脚本与文档改动（`worktreeClean=false`），应用源码仍为 `8a6518b`；
+本地结果不代表远端 GitHub Actions 已执行。
 
 ## 2026-11-29 本地发布验收
 

@@ -52,4 +52,4 @@ sequenceDiagram
 
 > 网关主要限制超载传播：按路由限流，约束连接池和超时，只对指定 GET 错误有限退避。项目还修正过 CPU 门禁口径，使用容器实际核配额归一化，避免同一个百分比在不同容器上被误读。面试中我会把配置能力和实测容量分开：已有报告是本地固定资源短时测量，不能直接写生产高并发；弹幕事务实现变更后还需要重新测试。
 
-源码与工具：[IP 解析](../../bilibili-gateway/src/main/java/com/gary/bilibili/gateway/GatewayRateLimitConfiguration.java)、[网关配置](../../bilibili-gateway/src/main/resources/application.yml)、[资源归一化](../../scripts/loadtest/resource-normalization.ps1)、[压测说明](../../loadtest/README.md)。
+源码与工具：[IP 解析](../../bilibili-gateway/src/main/java/com/gary/bilibili/gateway/GatewayRateLimitConfiguration.java)、[网关配置](../../bilibili-gateway/src/main/resources/application.yml)、[资源归一化](../../scripts/loadtest/resource-normalization.sh)、[压测说明](../../loadtest/README.md)。

@@ -46,7 +46,7 @@ services:
       # Enable only when the gateway is reachable exclusively through a trusted proxy.
       GATEWAY_RATE_LIMIT_TRUST_FORWARDED_FOR: ${GATEWAY_RATE_LIMIT_TRUST_FORWARDED_FOR:-false}
     ports:
-      - "8080:8080"
+      - "${GATEWAY_HOST_PORT:-8080}:8080"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s

@@ -48,4 +48,4 @@ sequenceDiagram
 
 > 工程化部分重点是边界和可复现。项目按职责拆服务，但目前仍共享数据库，不能假装已经做到完全独立微服务。Flyway 管理结构演进，Testcontainers 检查真实 SQL 和事务，Compose 验证依赖协作，前端与浏览器门禁检查交互。一个真实案例是本地缓存掩盖了 MinIO 镜像不可拉取，到了干净 CI 才失败，所以交付验收必须记录镜像和环境。覆盖率数字只是辅助，更关键的是关键不变量和故障路径有没有对应证据。
 
-入口：[构建与覆盖率](../../pom.xml)、[数据库迁移](../../bilibili-common/src/main/resources/db/migration)、[CI](../../.github/workflows/ci.yml)、[发布验收脚本](../../scripts/verification/release-validation.ps1)、[部署说明](../../README.md)。
+入口：[构建与覆盖率](../../pom.xml)、[数据库迁移](../../bilibili-common/src/main/resources/db/migration)、[CI](../../.github/workflows/ci.yml)、[发布验收脚本](../../scripts/verification/release-validation.sh)、[部署说明](../../README.md)。

@@ -139,7 +139,7 @@ GitHub Actions 会对 Push 和 Pull Request 并行执行后端、前端与 Compo
 
 浏览器回归分为两层：Push/PR 执行 `npm --prefix bilibili-web run test:e2e`（模拟网关，覆盖页面交互与异常恢复）；定时/手动发布验证额外执行真实服务链路，覆盖页面登录、分片上传、转码、发布、审核后 HLS 播放以及评论刷新持久化。后者不拦截 API、媒体或 WebSocket 响应。
 
-在隔离的演示环境运行完整验证：先在 `bilibili-web` 安装依赖并执行 `npx playwright install --with-deps chromium`，再运行 `pwsh scripts/verification/release-validation.ps1 -RunBrowserE2e`。已有运行中的演示服务可直接执行 `pwsh scripts/e2e/browser-e2e.ps1`。脚本使用 FFmpeg 生成带唯一元数据的短视频，避免秒传跳过转码；默认使用种子演示账号，可通过 `E2E_USERNAME` / `E2E_PASSWORD` 和 `E2E_ADMIN_USERNAME` / `E2E_ADMIN_PASSWORD` 覆盖。仅用于测试环境，测试会发布、审核并删除自己的视频与评论；软删除、上传对象和任务记录仍保留在测试存储中。失败诊断见 `bilibili-web/test-results` 和 CI 附件，trace 可能包含测试凭证，仅使用测试账号。
+在隔离的演示环境运行完整验证：先在 `bilibili-web` 安装依赖并执行 `npx playwright install --with-deps chromium`，再运行 `scripts/verification/release-validation.sh --run-browser-e2e`。已有运行中的演示服务可直接执行 `scripts/e2e/browser-e2e.sh`。脚本使用 FFmpeg 生成带唯一元数据的短视频，避免秒传跳过转码；默认使用种子演示账号，可通过 `E2E_USERNAME` / `E2E_PASSWORD` 和 `E2E_ADMIN_USERNAME` / `E2E_ADMIN_PASSWORD` 覆盖。仅用于测试环境，测试会发布、审核并删除自己的视频与评论；软删除、上传对象和任务记录仍保留在测试存储中。失败诊断见 `bilibili-web/test-results` 和 CI 附件，trace 可能包含测试凭证，仅使用测试账号。
 
 ## 分环境配置
 
@@ -487,23 +487,23 @@ mvn -pl bilibili-video-service -am test
 
 可靠性 Compose 回归覆盖“上传 → 转码 → 发布 → 播放 → 搜索 → 评论/点赞/弹幕”完整链路：
 
-```powershell
+```bash
 # 核心链路
-./scripts/e2e/reliability-e2e.ps1
+./scripts/e2e/reliability-e2e.sh
 
 # 同时执行 RocketMQ、Redis、Elasticsearch 短时故障演练
-./scripts/e2e/reliability-e2e.ps1 -RunFaultDrill
+./scripts/e2e/reliability-e2e.sh --run-fault-drill
 ```
 
 脚本会生成真实 MP4、验证 Outbox/Inbox 与 CDC 对账、清理业务测试数据并停止本次服务。详细恢复边界见 [可靠性闭环 Runbook](./docs/runbooks/reliability-closure.md)。
 
 发布验证入口会先执行完整 `clean verify`，再准备隔离的临时视频运行 Compose E2E 和写链路压测；报告同时绑定提交 SHA、工具环境和 Compose 展开配置，并记录测试总数、上传/转码单次 SLO、播放/弹幕/互动 P95、RocketMQ 积压曲线及容器 CPU/内存曲线：
 
-```powershell
-./scripts/verification/release-validation.ps1
+```bash
+./scripts/verification/release-validation.sh
 ```
 
-默认 SLO、压测速率和资源/积压门槛位于 [`loadtest/write-slo.json`](./loadtest/write-slo.json)。运行产物写入被 Git 忽略的 `loadtest/results/release-validation-*`；脚本会清理临时视频、互动和媒体对象。若需要保留容器用于排障，追加 `-KeepRunning`。
+默认 SLO、压测速率和资源/积压门槛位于 [`loadtest/write-slo.json`](./loadtest/write-slo.json)。运行产物写入被 Git 忽略的 `loadtest/results/release-validation-*`；脚本会清理临时视频、互动和媒体对象。若需要保留容器用于排障，追加 `--keep-running`。若宿主机 8080 已被占用，可设置 `GATEWAY_HOST_PORT=18080`；Compose、验收脚本、k6 和 Vite 代理会统一使用该端口。
 
 ## 项目结构
 

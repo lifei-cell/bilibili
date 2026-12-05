@@ -24,15 +24,15 @@
 
 定向验收：
 
-```powershell
+```bash
 mvn -s .mvn/settings.xml --batch-mode --no-transfer-progress -pl bilibili-video-service -am '-Dit.test=MessageInboxLeaseMySqlIT' '-Dfailsafe.failIfNoSpecifiedTests=false' verify
 ```
 
 ## 自动回归
 
-```powershell
-./scripts/e2e/reliability-e2e.ps1
-./scripts/e2e/reliability-e2e.ps1 -RunFaultDrill
+```bash
+./scripts/e2e/reliability-e2e.sh
+./scripts/e2e/reliability-e2e.sh --run-fault-drill
 ```
 
 `docker-compose.e2e.yml` 只缩短调度和统计刷盘周期，不改变可靠性语义。CI 每晚自动执行完整故障演练，也可通过 `workflow_dispatch` 手动触发。

@@ -96,7 +96,7 @@ flowchart TB
 3. 展示对应测试和历史报告，说明验证环境、断言与未覆盖场景。原始报告目录常被 Git 忽略，演示前确认文件存在或重新生成。
 4. 准备回答：为什么需要微服务、当前单数据库部署的边界是什么、如果缩小规模如何简化。可以说明单体也能承载这些一致性设计；本项目服务拆分便于演示职责与故障隔离，尚无生产规模证明必须微服务化。
 
-验收工具已在仓库中：后端 `mvn -s .mvn/settings.xml --batch-mode --no-transfer-progress verify`；前端在 `bilibili-web` 执行 `npm run quality`；端到端入口为 `scripts/e2e/reliability-e2e.ps1`。故障脚本会启动或操作容器并创建、清理测试数据，应在隔离的本地演练环境运行。上述命令本次未执行。
+验收工具已在仓库中：后端 `mvn -s .mvn/settings.xml --batch-mode --no-transfer-progress verify`；前端在 `bilibili-web` 执行 `npm run quality`；端到端入口为 `scripts/e2e/reliability-e2e.sh`。故障脚本会启动或操作容器并创建、清理测试数据，应在隔离的本地演练环境运行。上述命令本次未执行。
 
 ## 6. 面试前自检
 

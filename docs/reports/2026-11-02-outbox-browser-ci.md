@@ -23,4 +23,4 @@
 
 普通构建首次遇到旧 JaCoCo 数据不兼容，清理产物后用户服务的覆盖率检查通过。生产构建仍有原有的视频页 bundle 大小提示。
 
-恢复镜像访问后，在隔离测试环境安装 Chromium，再执行 `pwsh scripts/verification/release-validation.ps1 -RunBrowserE2e`，完成全量后端和真实浏览器验收。部署租约变更前按 `docs/runbooks/outbox-lease-fencing.md` 停止旧发布实例后再升级。
+恢复镜像访问后，在隔离测试环境安装 Chromium，再执行 `scripts/verification/release-validation.sh --run-browser-e2e`，完成全量后端和真实浏览器验收。部署租约变更前按 `docs/runbooks/outbox-lease-fencing.md` 停止旧发布实例后再升级。

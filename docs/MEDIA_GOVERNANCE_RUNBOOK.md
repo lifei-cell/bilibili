@@ -36,7 +36,7 @@ VIDEO_TRANSCODE_PROGRESSIVE_PUBLISH=true
 
 `VIDEO_TRANSCODE_ENCODER` 支持 `auto`、`software`、`nvenc`、`qsv`、`vaapi`。硬件编码失败时默认回退到 `libx264`，不会直接判定任务失败。NVIDIA 主机使用 `docker-compose.gpu.nvidia.yml`，Linux Intel 核显主机使用 `docker-compose.gpu.intel.yml`。视频服务镜像基于 NVIDIA CUDA Runtime 构建，并在构建期校验 `h264_nvenc`，避免部署后静默回退 CPU。
 
-```powershell
+```bash
 # NVIDIA GPU：启动主服务和一个专用转码 Worker
 docker compose -f docker-compose.yml -f docker-compose.service.yml -f docker-compose.gpu.nvidia.yml --profile transcode-scale up -d --build bilibili-video-service bilibili-transcode-worker
 
@@ -48,10 +48,10 @@ Worker 保持单任务并发，单视频使用容器内全部 CPU；队列吞吐
 
 ## 自动回归
 
-```powershell
+```bash
 mvn -s .mvn/settings.xml verify
 npm --prefix bilibili-web run quality
-powershell -File scripts/e2e/reliability-e2e.ps1
+./scripts/e2e/reliability-e2e.sh
 ```
 
 Compose E2E 会验证上传、HLS Master、自动封面、人工审核发布、播放、搜索与互动，并清理测试数据和媒体目录。
