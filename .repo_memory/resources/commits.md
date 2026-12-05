@@ -1,16 +1,16 @@
 ---
 schema: "repo_memory_commit_resource.v0.1"
 repo_full_name: "lifei-cell/bilibili"
-generated_at: "2026-11-25T08:22:41.966Z"
+generated_at: "2026-12-05T04:17:25.772Z"
 source: "git_commit_facets"
-resource_count: 68
+resource_count: 90
 trust_state: "draft_resource"
 raw_source: "../raw/git-commits.json"
 ---
 
 # Commit Resource Snapshot
 
-The original 19 entries come from local Git ancestry at `2d4767fcd216f734918e9a447a3d57b8cf747236`; 49 incremental entries extend the index to `bbcf1bae53ba6bc62350960c9b939c64f0859c4d`. Titles and paths are historical routing evidence, not current behavior proof. `../raw/git-commits.json` retains the original 19 facets; incremental sections cite local commits directly and include changed paths. No runtime tests were run for this memory update.
+The original 19 entries come from local Git ancestry at `2d4767fcd216f734918e9a447a3d57b8cf747236`; 71 incremental entries extend the index to `8a6518ba348f25c0eeeeca8e4da7c70838517473`. Titles and paths are historical routing evidence, not current behavior proof. `../raw/git-commits.json` retains the original 19 facets; incremental sections cite local commits directly and include changed paths. No runtime tests were run for this memory update.
 
 ## Commit 2d4767f: NVIDIA NVENC runtime
 
@@ -806,3 +806,267 @@ The original 19 entries come from local Git ancestry at `2d4767fcd216f734918e9a4
 - Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
 - Source: packaged detect-updates local commit delta; `git show bbcf1bae53ba6bc62350960c9b939c64f0859c4d`; `git diff-tree --no-commit-id --name-only -r bbcf1bae53ba6bc62350960c9b939c64f0859c4d`.
 - Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/CreatorSubmissionController.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/dto/VideoResubmitDTO.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/mapper/VideoMapper.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/model/VideoTags.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/service/ContentRiskService.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/service/CreatorSubmissionService.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/service/impl/VideoServiceImpl.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/vo/CreatorSubmissionVO.java`, `bilibili-web/e2e/journey.real.spec.ts`, `bilibili-web/src/api/index.ts`, `bilibili-web/src/components/SubmissionResubmitForm.vue`, `bilibili-web/src/router/index.ts`, `bilibili-web/src/types/api.ts`, `bilibili-web/src/views/CreatorSubmissionsView.vue`, `bilibili-web/src/views/ProfileView.vue`, `bilibili-web/src/views/UploadView.vue`, `docs/MEDIA_GOVERNANCE_RUNBOOK.md`.
+
+---
+
+## Commit a0bcf0e: docs: update repo memory through bbcf1ba
+
+- SHA: `a0bcf0e39e9bdda44bb7f02a53a17447d66f3dfc`
+- Author / authored: `monster`, `2026-11-25T16:23:13+08:00`
+- Modules / path modules: Repo Memory; `.repo_memory`.
+- Description: Refreshes the landing page and local commit index through bbcf1ba, the previous incremental baseline.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show a0bcf0e39e9bdda44bb7f02a53a17447d66f3dfc`.
+- Changed paths: `.repo_memory/PROFILE.md`, `.repo_memory/resources/commits.md`.
+
+---
+
+## Commit f80433f: test: isolate creator analytics release assertions
+
+- SHA: `f80433f70e382fca218eeeac211f5078bda69a09`
+- Author / authored: `monster`, `2026-11-26T11:46:55+08:00`
+- Modules / path modules: Creator analytics release tests; `scripts`.
+- Description: Separates per-video event assertions from author-wide daily trends in `reliability-e2e.ps1`. The trend assertion reads the persisted author total to account for prior runs on reused volumes.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show f80433f70e382fca218eeeac211f5078bda69a09`.
+- Changed paths: `scripts/e2e/reliability-e2e.ps1`.
+
+---
+
+## Commit 1f595d4: docs: record November 26 release validation
+
+- SHA: `1f595d4037650ddd6fc05a28731b10c051535e64`
+- Author / authored: `monster`, `2026-11-26T12:08:15+08:00`
+- Modules / path modules: Release validation; `.aoci`, `aoci.code.txt`, `docs`.
+- Description: Records November 26 WSL release validation of f80433f, including backend verification, real Chromium, Compose recovery and write-path SLO. See `docs/PROJECT_DELIVERY.md`.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 1f595d4037650ddd6fc05a28731b10c051535e64`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `docs/PROJECT_DELIVERY.md`.
+
+---
+
+## Commit c58595d: Merge pull request #1 from lifei-cell/codex/release-20261126
+
+- SHA: `c58595d1c3b347992eaa112a685e1d07c85ae4b3`
+- Author / authored: `monster`, `2026-11-26T13:00:10+08:00`
+- Modules / path modules: Release integration; Git merge history.
+- Description: Merges the release-20261126 branch with parents c292e6e and 1f595d4. PR #1 is named in the local Git message.
+- Evidence strength: local commit metadata and parents; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show c58595d1c3b347992eaa112a685e1d07c85ae4b3`.
+- Changed paths: detector returned no merge path list.
+
+---
+
+## Commit 85e2ece: feat(web): add watch history and my collections
+
+- SHA: `85e2eceb50b96f6dd64e6c4bb40d20132bc79513`
+- Author / authored: `monster`, `2026-11-26T16:52:00+08:00`
+- Modules / path modules: Vue watch history and collections; `.aoci`, `aoci.code.txt`, `bilibili-web`.
+- Description: Adds history and collections views with shared `LibraryVideoRow`. `usePlaybackHistory` and the browser-local history service connect progress to the video page. See 3e318ad for account sync.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 85e2eceb50b96f6dd64e6c4bb40d20132bc79513`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `bilibili-web/e2e/journey.spec.ts`, `bilibili-web/src/App.vue`, `bilibili-web/src/api/index.ts`, `bilibili-web/src/components/LibraryVideoRow.vue`, `bilibili-web/src/composables/usePlaybackHistory.ts`, `bilibili-web/src/router/index.ts`, `bilibili-web/src/services/watchHistory.test.ts`, `bilibili-web/src/services/watchHistory.ts`, `bilibili-web/src/styles.css`, `bilibili-web/src/types/api.ts`, `bilibili-web/src/views/CollectionsView.vue`, `bilibili-web/src/views/ProfileView.vue`, `bilibili-web/src/views/VideoView.vue`, `bilibili-web/src/views/WatchHistoryView.vue`.
+
+---
+
+## Commit f0aeb68: feat(web): restore submission drafts and transcode tasks
+
+- SHA: `f0aeb68a88355ee596c587b8587624a094abf074`
+- Author / authored: `monster`, `2026-11-26T17:00:43+08:00`
+- Modules / path modules: Vue upload recovery; `.aoci`, `aoci.code.txt`, `bilibili-web`.
+- Description: Connects submission draft restoration, resumed chunk upload and transcode task recovery through `useVideoSubmission`, `uploadDraft`, `chunkUpload`, and `videoUpload`. Unit and mocked browser tests locate coverage.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show f0aeb68a88355ee596c587b8587624a094abf074`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `bilibili-web/e2e/journey.spec.ts`, `bilibili-web/src/api/index.ts`, `bilibili-web/src/composables/useVideoSubmission.ts`, `bilibili-web/src/services/chunkUpload.ts`, `bilibili-web/src/services/uploadDraft.test.ts`, `bilibili-web/src/services/uploadDraft.ts`, `bilibili-web/src/services/videoUpload.test.ts`, `bilibili-web/src/services/videoUpload.ts`, `bilibili-web/src/views/UploadView.vue`.
+
+---
+
+## Commit e6df6da: feat: add following video feed
+
+- SHA: `e6df6da5c2344cdb84faf6a042e0638028b1baef`
+- Author / authored: `monster`, `2026-11-27T08:43:52+08:00`
+- Modules / path modules: Following feed; `.aoci`, `aoci.code.txt`, `bilibili-video-service`, `bilibili-web`.
+- Description: Adds the following feed controller, service and mapper, plus `FollowingFeedView`. `FollowingFeedMySqlIT` and the web journey locate the verification paths.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show e6df6da5c2344cdb84faf6a042e0638028b1baef`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/FollowingFeedController.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/mapper/FollowingFeedMapper.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/service/FollowingFeedService.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/vo/FollowingFeedVO.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/vo/FollowingVideoVO.java`, `bilibili-video-service/src/test/java/com/gary/bilibili/video/mapper/FollowingFeedMySqlIT.java`, `bilibili-web/e2e/journey.spec.ts`, `bilibili-web/src/App.vue`, `bilibili-web/src/api/index.ts`, `bilibili-web/src/router/index.ts`, `bilibili-web/src/styles.css`, `bilibili-web/src/types/api.ts`, `bilibili-web/src/views/FollowingFeedView.vue`.
+
+---
+
+## Commit 4269405: feat: add in-app notifications for replies and reviews
+
+- SHA: `42694050c4c98be546bef31f2a30421b0008baf2`
+- Author / authored: `monster`, `2026-11-27T09:00:38+08:00`
+- Modules / path modules: Reply and review notifications; `.aoci`, `aoci.code.txt`, `bilibili-social-service`, `bilibili-user-service`, `bilibili-video-service`, `bilibili-web`.
+- Description: Adds an in-app inbox assembled by the user service from comment replies and creator submission review events. `NotificationsView` links to comment focus or submission details.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 42694050c4c98be546bef31f2a30421b0008baf2`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `bilibili-social-service/src/main/java/com/gary/bilibili/social/controller/CommentController.java`, `bilibili-social-service/src/main/java/com/gary/bilibili/social/mapper/CommentMapper.java`, `bilibili-social-service/src/main/java/com/gary/bilibili/social/service/CommentService.java`, `bilibili-social-service/src/main/java/com/gary/bilibili/social/service/impl/CommentServiceImpl.java`, `bilibili-social-service/src/test/java/com/gary/bilibili/social/service/impl/CommentServiceImplTest.java`, `bilibili-user-service/src/main/java/com/gary/bilibili/user/controller/NotificationController.java`, `bilibili-user-service/src/main/java/com/gary/bilibili/user/mapper/NotificationMapper.java`, `bilibili-user-service/src/main/java/com/gary/bilibili/user/service/NotificationService.java`, `bilibili-user-service/src/main/java/com/gary/bilibili/user/vo/NotificationItemVO.java`, `bilibili-user-service/src/main/java/com/gary/bilibili/user/vo/NotificationPageVO.java`, `bilibili-user-service/src/test/java/com/gary/bilibili/user/api/UserApiIT.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/CreatorSubmissionController.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/service/CreatorSubmissionService.java`, `bilibili-web/e2e/journey.spec.ts`, `bilibili-web/src/App.vue`, `bilibili-web/src/api/index.ts`, `bilibili-web/src/composables/useCommentFocus.ts`, `bilibili-web/src/router/index.ts`, `bilibili-web/src/styles.css`, `bilibili-web/src/types/api.ts`, `bilibili-web/src/views/CreatorSubmissionsView.vue`, `bilibili-web/src/views/NotificationsView.vue`, `bilibili-web/src/views/VideoView.vue`.
+
+---
+
+## Commit e5a7359: feat: persist unread notification state
+
+- SHA: `e5a735979d1a9f015509fcbf054ab38f3e338c6e`
+- Author / authored: `monster`, `2026-11-27T09:23:11+08:00`
+- Modules / path modules: Unread notification state; `.aoci`, `aoci.code.txt`, `aoci.database.txt`, `bilibili-common`, `bilibili-user-service`, `bilibili-web`.
+- Description: Flyway V13 adds persisted notification read receipts. The user service mapper and API tests locate persistence, while the web notification store drives unread state.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show e5a735979d1a9f015509fcbf054ab38f3e338c6e`.
+- Changed paths: `.aoci/baseline.json`, `.aoci/database-baseline.json`, `aoci.code.txt`, `aoci.database.txt`, `bilibili-common/src/main/resources/db/migration/V13__notification_read_receipts.sql`, `bilibili-user-service/src/main/java/com/gary/bilibili/user/controller/NotificationController.java`, `bilibili-user-service/src/main/java/com/gary/bilibili/user/mapper/NotificationMapper.java`, `bilibili-user-service/src/main/java/com/gary/bilibili/user/service/NotificationService.java`, `bilibili-user-service/src/main/java/com/gary/bilibili/user/vo/NotificationItemVO.java`, `bilibili-user-service/src/main/resources/com/gary/bilibili/user/mapper/NotificationMapper.xml`, `bilibili-user-service/src/test/java/com/gary/bilibili/user/api/UserApiIT.java`, `bilibili-web/e2e/journey.spec.ts`, `bilibili-web/src/App.vue`, `bilibili-web/src/api/index.ts`, `bilibili-web/src/stores/notifications.ts`, `bilibili-web/src/styles.css`, `bilibili-web/src/types/api.ts`, `bilibili-web/src/views/NotificationsView.vue`.
+
+---
+
+## Commit 1761bc4: fix: make video and danmu counter retries idempotent
+
+- SHA: `1761bc40b44d61151d7a79d80a165946a6dc4af0`
+- Author / authored: `monster`, `2026-11-28T10:24:46+08:00`
+- Modules / path modules: Counter retry idempotency; `.aoci`, `aoci.code.txt`, `aoci.database.txt`, `bilibili-common-reliability`, `bilibili-common`, `bilibili-danmu-service`, `bilibili-user-service`, `bilibili-video-service`, `docs`.
+- Description: `VideoCounterSync` fixes a Redis increment batch. `VideoCounterBatchRepository` commits count updates together with a Flyway V14 batch receipt for deduplication. The MySQL test and delivery notes cover retry and upgrade behavior.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 1761bc40b44d61151d7a79d80a165946a6dc4af0`.
+- Changed paths: `.aoci/baseline.json`, `.aoci/database-baseline.json`, `aoci.code.txt`, `aoci.database.txt`, `bilibili-common-reliability/pom.xml`, `bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounter.java`, `bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounterBatchRepository.java`, `bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounterSync.java`, `bilibili-common/src/main/resources/db/migration/V14__video_counter_batch_receipts.sql`, `bilibili-danmu-service/src/main/java/com/gary/bilibili/danmu/constant/DanmuConstant.java`, `bilibili-danmu-service/src/main/java/com/gary/bilibili/danmu/mapper/DanmuMapper.java`, `bilibili-danmu-service/src/main/java/com/gary/bilibili/danmu/task/DanmuStatsSyncTask.java`, `bilibili-user-service/src/test/java/com/gary/bilibili/user/api/UserApiIT.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/constant/VideoConstant.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/mapper/VideoStatsMapper.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/task/VideoStatsSyncTask.java`, `bilibili-video-service/src/test/java/com/gary/bilibili/video/reliability/VideoCounterSyncMySqlIT.java`, `docs/PROJECT_DELIVERY.md`.
+
+---
+
+## Commit 3e318ad: feat: sync watch history across devices
+
+- SHA: `3e318ad2e48559e677139263aa7882dc9b43b27a`
+- Author / authored: `monster`, `2026-11-29T09:15:28+08:00`
+- Modules / path modules: Account watch history; `.aoci`, `aoci.code.txt`, `aoci.database.txt`, `bilibili-common`, `bilibili-user-service`, `bilibili-video-service`, `bilibili-web`, `docs`.
+- Description: Flyway V15 and `WatchHistoryRepository` add per-account progress with revision checks. Legacy browser import fills absent rows, and deletion preserves a marker to block stale writes. See the repository integration test and web history service.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 3e318ad2e48559e677139263aa7882dc9b43b27a`.
+- Changed paths: `.aoci/baseline.json`, `.aoci/database-baseline.json`, `aoci.code.txt`, `aoci.database.txt`, `bilibili-common/src/main/resources/db/migration/V15__account_watch_history.sql`, `bilibili-user-service/src/test/java/com/gary/bilibili/user/api/UserApiIT.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchHistoryController.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/dto/WatchHistoryRequests.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/repository/WatchHistoryRepository.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/service/WatchHistoryService.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/vo/WatchHistoryVO.java`, `bilibili-video-service/src/test/java/com/gary/bilibili/video/repository/WatchHistoryMySqlIT.java`, `bilibili-web/e2e/journey.spec.ts`, `bilibili-web/src/api/watchHistory.ts`, `bilibili-web/src/composables/usePlaybackHistory.ts`, `bilibili-web/src/services/watchHistory.test.ts`, `bilibili-web/src/services/watchHistory.ts`, `bilibili-web/src/views/VideoView.vue`, `bilibili-web/src/views/WatchHistoryView.vue`, `docs/PROJECT_DELIVERY.md`.
+
+---
+
+## Commit 362cd1f: test: verify watch history across real browser sessions
+
+- SHA: `362cd1fe34a7f2f2d6c54d483857dc471191780d`
+- Author / authored: `monster`, `2026-11-29T09:26:42+08:00`
+- Modules / path modules: Real-browser watch history; `.aoci`, `aoci.code.txt`, `bilibili-web`.
+- Description: `realWatchHistory.ts` and `journey.real.spec.ts` cover cross-device resume, synchronized deletion and rejection of stale writes through real browser sessions.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 362cd1fe34a7f2f2d6c54d483857dc471191780d`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `bilibili-web/e2e/journey.real.spec.ts`, `bilibili-web/e2e/realWatchHistory.ts`.
+
+---
+
+## Commit 7c05112: docs: record full release validation for 362cd1f
+
+- SHA: `7c05112ffc1b8766ca4b18c41ede52cc06a39ec4`
+- Author / authored: `monster`, `2026-11-29T11:03:28+08:00`
+- Modules / path modules: Release validation; `.aoci`, `aoci.code.txt`, `docs`.
+- Description: Records November 29 validation of 362cd1f, including 181 backend checks, 28 Vitest cases, eight mocked Chromium cases, real Compose and browser checks, and two-minute write load.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 7c05112ffc1b8766ca4b18c41ede52cc06a39ec4`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `docs/PROJECT_DELIVERY.md`.
+
+---
+
+## Commit a22a754: docs: verify V12 migration rollback and restore
+
+- SHA: `a22a7541e5d66aed555235960ce6ea8b6304a63a`
+- Author / authored: `monster`, `2026-11-29T14:23:49+08:00`
+- Modules / path modules: V12 rollback and restore; `.aoci`, `aoci.code.txt`, `docs`.
+- Description: Records an isolated V11-to-V12 migration, old synchronizer rollback, and backup restore. The delivery document identifies Redis social-count state to clear before restart and playback and danmu state to retain.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show a22a7541e5d66aed555235960ce6ea8b6304a63a`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `docs/PROJECT_DELIVERY.md`.
+
+---
+
+## Commit 49f6d60: test: verify P2 load delivery and async convergence
+
+- SHA: `49f6d6087f56bf933d9715a133a113662618f690`
+- Author / authored: `monster`, `2026-11-30T09:23:54+08:00`
+- Modules / path modules: P2 capacity and async convergence; `.aoci`, `aoci.code.txt`, `docs`, `loadtest`, `scripts`.
+- Description: Separates k6 iteration delivery from HTTP RPS and checks post-load convergence. The retest report identifies a22a754 as the service build revision and points to danmu and transcode measurements.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 49f6d6087f56bf933d9715a133a113662618f690`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `docs/reports/2026-11-30-p2-capacity-retest.md`, `loadtest/README.md`, `loadtest/capacity-baseline.json`, `loadtest/danmu-baseline.js`, `loadtest/transcode-baseline.js`, `scripts/loadtest/capacity-convergence.ps1`, `scripts/loadtest/p2-capacity-baseline.ps1`.
+
+---
+
+## Commit 6c2a2b8: feat: add account-synced watch later list
+
+- SHA: `6c2a2b8510814b3b0292b11e6283383cf7c0aecc`
+- Author / authored: `monster`, `2026-11-30T15:32:54+08:00`
+- Modules / path modules: Account watch later; `.aoci`, `aoci.code.txt`, `aoci.database.txt`, `bilibili-common`, `bilibili-user-service`, `bilibili-video-service`, `bilibili-web`, `docs`.
+- Description: Flyway V16 adds account watch-later storage. `WatchLaterController`, `WatchLaterRepository`, `WatchLaterButton` and `WatchLaterView` locate the workflow, with MySQL and browser coverage.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 6c2a2b8510814b3b0292b11e6283383cf7c0aecc`.
+- Changed paths: `.aoci/baseline.json`, `.aoci/database-baseline.json`, `aoci.code.txt`, `aoci.database.txt`, `bilibili-common/src/main/resources/db/migration/V16__user_watch_later.sql`, `bilibili-user-service/src/test/java/com/gary/bilibili/user/api/UserApiIT.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchLaterController.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/repository/WatchLaterRepository.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/service/WatchLaterService.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/vo/WatchLaterVO.java`, `bilibili-video-service/src/test/java/com/gary/bilibili/video/repository/WatchLaterMySqlIT.java`, `bilibili-web/e2e/journey.real.spec.ts`, `bilibili-web/e2e/journey.spec.ts`, `bilibili-web/e2e/realWatchHistory.ts`, `bilibili-web/e2e/realWatchLater.ts`, `bilibili-web/src/App.vue`, `bilibili-web/src/api/watchLater.ts`, `bilibili-web/src/components/WatchLaterButton.vue`, `bilibili-web/src/router/index.ts`, `bilibili-web/src/views/ProfileView.vue`, `bilibili-web/src/views/VideoView.vue`, `bilibili-web/src/views/WatchLaterView.vue`, `docs/PROJECT_DELIVERY.md`.
+
+---
+
+## Commit d4993b1: feat: resume unfinished videos from the homepage
+
+- SHA: `d4993b1a19fac240561c5878d36e4aa87feb4cbe`
+- Author / authored: `monster`, `2026-11-30T16:36:35+08:00`
+- Modules / path modules: Homepage continue watching; `.aoci`, `aoci.code.txt`, `bilibili-video-service`, `bilibili-web`, `docs`.
+- Description: Adds a watch history query for unfinished videos with positive progress below duration. `ContinueWatchingShelf` renders results on the homepage. Repository and browser tests locate coverage.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show d4993b1a19fac240561c5878d36e4aa87feb4cbe`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchHistoryController.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/repository/WatchHistoryRepository.java`, `bilibili-video-service/src/main/java/com/gary/bilibili/video/service/WatchHistoryService.java`, `bilibili-video-service/src/test/java/com/gary/bilibili/video/repository/WatchHistoryMySqlIT.java`, `bilibili-web/e2e/journey.spec.ts`, `bilibili-web/e2e/realWatchHistory.ts`, `bilibili-web/src/api/watchHistory.ts`, `bilibili-web/src/components/ContinueWatchingShelf.vue`, `bilibili-web/src/views/HomeView.vue`, `docs/PROJECT_DELIVERY.md`.
+
+---
+
+## Commit 441e984: feat: mark all notifications as read
+
+- SHA: `441e9847cc7376d0879bc1a606102f607ca2b8e1`
+- Author / authored: `monster`, `2026-11-30T20:39:56+08:00`
+- Modules / path modules: Bulk read notifications; `.aoci`, `aoci.code.txt`, `bilibili-user-service`, `bilibili-web`.
+- Description: Adds a mark-all-read operation to the notification API and read-receipt mapper. The Vue store and inbox wire the action to unread state, with API and browser checks.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 441e9847cc7376d0879bc1a606102f607ca2b8e1`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `bilibili-user-service/src/main/java/com/gary/bilibili/user/controller/NotificationController.java`, `bilibili-user-service/src/main/java/com/gary/bilibili/user/mapper/NotificationMapper.java`, `bilibili-user-service/src/main/java/com/gary/bilibili/user/service/NotificationService.java`, `bilibili-user-service/src/main/resources/com/gary/bilibili/user/mapper/NotificationMapper.xml`, `bilibili-user-service/src/test/java/com/gary/bilibili/user/api/UserApiIT.java`, `bilibili-web/e2e/journey.spec.ts`, `bilibili-web/src/api/index.ts`, `bilibili-web/src/stores/notifications.ts`, `bilibili-web/src/views/NotificationsView.vue`.
+
+---
+
+## Commit 52f6d59: feat: add title suggestions and mobile video search
+
+- SHA: `52f6d594cb048409e3f01d9c7ec40885b1c622ed`
+- Author / authored: `monster`, `2026-11-30T22:59:28+08:00`
+- Modules / path modules: Title suggestions and mobile search; `.aoci`, `aoci.code.txt`, `bilibili-search-service`, `bilibili-web`.
+- Description: Adds title suggestions in the search controller and service and uses `VideoSearchField` in the app and search view. The service unit test and search browser spec locate checks.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 52f6d594cb048409e3f01d9c7ec40885b1c622ed`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `bilibili-search-service/src/main/java/com/gary/bilibili/search/constant/SearchConstant.java`, `bilibili-search-service/src/main/java/com/gary/bilibili/search/controller/SearchController.java`, `bilibili-search-service/src/main/java/com/gary/bilibili/search/service/impl/SearchServiceImpl.java`, `bilibili-search-service/src/test/java/com/gary/bilibili/search/service/impl/SearchServiceImplTest.java`, `bilibili-web/e2e/search.spec.ts`, `bilibili-web/src/App.vue`, `bilibili-web/src/api/index.ts`, `bilibili-web/src/components/VideoSearchField.vue`, `bilibili-web/src/styles.css`, `bilibili-web/src/views/SearchView.vue`.
+
+---
+
+## Commit 26635af: feat: manage collection folders and save videos by folder
+
+- SHA: `26635af6130fd2acc91eecb8a02763a56840d3b1`
+- Author / authored: `monster`, `2026-12-01T09:43:26+08:00`
+- Modules / path modules: Collection folder membership; `.aoci`, `aoci.code.txt`, `bilibili-social-service`, `bilibili-web`.
+- Description: Adds folder management and per-video folder membership to the social API. `CollectionFolderEditor` and `VideoCollectionButton` locate Vue interactions, with MySQL and mocked browser coverage.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 26635af6130fd2acc91eecb8a02763a56840d3b1`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`, `bilibili-social-service/pom.xml`, `bilibili-social-service/src/main/java/com/gary/bilibili/social/controller/CollectionController.java`, `bilibili-social-service/src/main/java/com/gary/bilibili/social/mapper/CollectionMapper.java`, `bilibili-social-service/src/main/java/com/gary/bilibili/social/service/CollectionService.java`, `bilibili-social-service/src/main/java/com/gary/bilibili/social/service/impl/CollectionServiceImpl.java`, `bilibili-social-service/src/test/java/com/gary/bilibili/social/mapper/CollectionStatusMySqlIT.java`, `bilibili-web/e2e/journey.spec.ts`, `bilibili-web/e2e/mockCollections.ts`, `bilibili-web/src/api/collections.ts`, `bilibili-web/src/api/index.ts`, `bilibili-web/src/components/CollectionFolderEditor.vue`, `bilibili-web/src/components/VideoCollectionButton.vue`, `bilibili-web/src/types/api.ts`, `bilibili-web/src/views/CollectionsView.vue`, `bilibili-web/src/views/VideoView.vue`.
+
+---
+
+## Commit 9a09167: feat: delete collection folders safely
+
+- SHA: `9a091678870b5edc4873c6fbe494d3647dc41608`
+- Author / authored: `monster`, `2026-12-02T10:24:33+08:00`
+- Modules / path modules: Collection folder deletion; `.aoci`, `bilibili-social-service`, `bilibili-web`.
+- Description: Locks an owned folder and soft-deletes it in a transaction, deactivating memberships and updating interaction counts and analytics. The MySQL and Vue journey tests locate deletion and repeated-request checks.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 9a091678870b5edc4873c6fbe494d3647dc41608`.
+- Changed paths: `.aoci/baseline.json`, `bilibili-social-service/src/main/java/com/gary/bilibili/social/controller/CollectionController.java`, `bilibili-social-service/src/main/java/com/gary/bilibili/social/mapper/CollectionFolderMapper.java`, `bilibili-social-service/src/main/java/com/gary/bilibili/social/mapper/CollectionMapper.java`, `bilibili-social-service/src/main/java/com/gary/bilibili/social/service/CollectionService.java`, `bilibili-social-service/src/main/java/com/gary/bilibili/social/service/impl/CollectionServiceImpl.java`, `bilibili-social-service/src/test/java/com/gary/bilibili/social/mapper/CollectionFolderDeletionMySqlIT.java`, `bilibili-social-service/src/test/java/com/gary/bilibili/social/service/impl/CollectionServiceImplTest.java`, `bilibili-web/e2e/journey.spec.ts`, `bilibili-web/e2e/mockCollections.ts`, `bilibili-web/src/api/collections.ts`, `bilibili-web/src/views/CollectionsView.vue`.
+
+---
+
+## Commit 8a6518b: docs: sync AOCI for collection folder deletion
+
+- SHA: `8a6518ba348f25c0eeeeca8e4da7c70838517473`
+- Author / authored: `monster`, `2026-12-03T15:52:07+08:00`
+- Modules / path modules: AOCI collection index; `.aoci`, `aoci.code.txt`.
+- Description: Refreshes the AOCI code index and baseline for the collection folder deletion implementation in 9a09167.
+- Evidence strength: local commit metadata and changed paths; application behavior was not revalidated.
+- Source: packaged detect-updates local commit delta; `git show 8a6518ba348f25c0eeeeca8e4da7c70838517473`.
+- Changed paths: `.aoci/baseline.json`, `aoci.code.txt`.
