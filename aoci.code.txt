@@ -5,20 +5,20 @@
 .gitattributes[FV2T]: F:让 Git 对仓库内的 Shell 脚本统一使用 LF | R:- | A:*.sh text eol=lf | S:-
 .gitignore[FV3T]: F:排除本地构建产物、环境文件、日志与机器绑定的Codex配置 | R:- | A:.codex/config.toml,.env,.env.local | S:Git忽略规则不改变已跟踪文件的状态
 AGENTS.md[SC5S]: F:约定本仓库 Agent 对 AOCI 认知的加载、分块、认证、条目创作与收尾要求 | R:- | A:aoci_rules,aoci_overview,aoci_maintain,aoci_update_entry | S:首次构建或修复不完整索引时跟随实时Guide，完整交付的Attestation不做语义重试
-README.md[SG6L]: F:说明视频平台的服务拓扑、运行条件、快速启动、接口和可靠性验收入口 | R:code:docs/PROJECT_DELIVERY.md,code:docs/MEDIA_GOVERNANCE_RUNBOOK.md,code:docker-compose.yml | A:快速启动,API调试,测试 | S:Nginx在当前文档路径仅代理API，Vite前端单独启动
+README.md[SG6L]: F:说明视频平台的服务拓扑、运行条件、快速启动、接口和可靠性验收入口 | R:code:docs/PROJECT_DELIVERY.md,code:docs/MEDIA_GOVERNANCE_RUNBOOK.md,code:docker-compose.yml,code:scripts/verification/release-validation.sh | A:快速启动,API调试,测试 | S:Nginx仅代理API，Vite前端单独启动；发布验收用bash脚本，8080被占用时用GATEWAY_HOST_PORT覆盖网关端口
 docker-compose.e2e.yml[OQ4T]: F:为真实验收覆盖MinIO镜像和CORS、软件编码及短间隔调度 | R:code:docker-compose.service.yml,code:bilibili-web/playwright.config.ts | A:MINIO_TEST_IMAGE,MINIO_CORS_ALLOW_ORIGIN,VIDEO_TRANSCODE_ENCODER | S:默认放行Playwright的127.0.0.1来源，Canal消费尝试为1
 docker-compose.gpu.intel.yml[OH3T]: F:为视频API及独立转码Worker映射Intel渲染设备 | R:- | A:/dev/dri,VIDEO_TRANSCODE_ENCODER | S:保留auto探测
 docker-compose.gpu.nvidia.yml[OH3T]: F:给视频API与专用Worker分配NVIDIA设备并选NVENC | R:- | A:gpus,VIDEO_TRANSCODE_ENCODER | S:需要宿主容器GPU支持
 docker-compose.p1.yml[OR4T]: F:为可靠性演练隔离转码消费者、缩短租约并加入第二Canal实例 | R:code:docker-compose.service.yml | A:bilibili-canal-service-2,VIDEO_TRANSCODE_LEASE_SECONDS | S:用30秒租期，第二实例宿主端口8087
 docker-compose.p2.yml[OP4T]: F:为容量基线将转码专用Worker与视频API分离 | R:code:docker-compose.service.yml | A:VIDEO_TRANSCODE_CONSUMER_ENABLED,VIDEO_TRANSCODE_LEASE_SECONDS | S:使用120秒租期，软件预设可外部覆盖
-docker-compose.service.yml[OV6M]: F:部署网关与各业务服务，定义资源、健康检查、环境和独立转码Worker | R:code:docker-compose.yml | A:transcode-scale,bilibili-transcode-worker | S:Worker属可选profile且不参与转码派发，网关通过内网Netty地址转发弹幕
+docker-compose.service.yml[OV6M]: F:部署网关与各业务服务，定义资源、健康检查、环境和独立转码Worker | R:code:docker-compose.yml | A:transcode-scale,bilibili-transcode-worker | S:Worker属可选profile且不参与转码派发；网关宿主机端口由GATEWAY_HOST_PORT覆盖；弹幕经内网Netty地址转发
 docker-compose.yml[OR6M]: F:编排数据库、缓存、注册、消息、搜索、对象存储、Canal及观测设施 | R:- | A:mysql,rocketmq-broker,elasticsearch,minio,bilibili-net | S:MySQL使用ROW和FULL binlog以提供CDC前后镜像，配置含本地演示默认值
 pom.xml[FV6M]: F:聚合Java 21服务与共享模块，统一Spring依赖及构建质量插件 | R:- | A:dependencyManagement,maven-failsafe-plugin,jacoco-maven-plugin | S:Failsafe纳入IT命名集成测试，统一覆盖率门槛由模块配置继承
 开发手册.md[SG4L]: F:汇总视频平台架构、公共约定、数据库及各业务接口的开发设计 | R:code:README.md | A:数据库设计,用户与登录接口设计,视频播放与上传接口设计 | S:设计规格应结合当前控制器与部署配置核对
 项目后端.md[SG4L]: F:记录后端初期接口、表结构、部署拓扑、中间件和性能方案 | R:code:README.md | A:数据库设计,接口文档,部署架构 | S:文内早期code字段示例不能替代现行Result响应契约
 
 ===/<repository>/.github/workflows/===
-ci.yml[OV7S]: F:编排后端、前端、Compose及完整发布验收并保存运行证据 | R:code:scripts/verification/release-validation.ps1,code:scripts/e2e/prepare-minio-test-image.sh | A:backend,frontend,compose,release-validation | S:PR浏览器使用模拟网关。定时和手动发布依赖前三项门禁，独立准备FFmpeg和MinIO来执行真实验收
+ci.yml[OV7S]: F:编排后端、前端、Compose及完整发布验收并保存运行证据 | R:code:scripts/verification/release-validation.sh,code:scripts/e2e/prepare-minio-test-image.sh | A:backend,frontend,compose,release-validation | S:PR浏览器使用模拟网关。定时和手动发布依赖前三项门禁，发布任务用bash脚本准备FFmpeg和MinIO执行真实验收
 
 ===/<repository>/.mvn/===
 settings.xml[FV3T]: F:提供 Maven 构建的仓库镜像与项目内依赖缓存配置 | R:- | A:localRepository,mirrorOf | S:镜像ID虽然叫alimaven，实际地址是Maven Central
@@ -745,7 +745,7 @@ tsconfig.app.json[FV3T]: F:为 Vue 应用源码设置严格类型检查、浏览
 tsconfig.e2e.json[FQ3T]: F:为 Playwright 配置和 E2E TypeScript 启用 Node 类型及无产物检查 | R:- | A:tsconfig.e2e.json | S:-
 tsconfig.json[FV2T]: F:聚合前端应用与 Vite 配置的 TypeScript 项目引用 | R:code:bilibili-web/tsconfig.app.json,code:bilibili-web/tsconfig.node.json | A:references | S:-
 tsconfig.node.json[FV2T]: F:为 Node 侧 Vite 配置设置组合项目及打包器解析 | R:- | A:tsconfig.node.json | S:只包含vite.config.ts
-vite.config.ts[FV4T]: F:装配 Vue、源码别名和前端开发端口，并代理API与WebSocket | R:- | A:/api,5173 | S:只在开发服务器把/api转发到本机8080
+vite.config.ts[FV4T]: F:装配Vue、源码别名和前端开发端口，并代理API与WebSocket | R:- | A:/api,5173 | S:开发服务器把/api转发到VITE_GATEWAY_URL或GATEWAY_HOST_PORT，默认本机8080
 vitest.config.ts[FQ4T]: F:为前端单测配置 jsdom、Vue 编译和 V8 覆盖率门槛 | R:- | A:coverage,thresholds | S:目标文件行、函数、语句阈值90%，分支80%，排除E2E
 
 ===/<repository>/bilibili-web/src/===
@@ -803,7 +803,7 @@ SearchView.vue[EU5S]: F:同步搜索页的关键词、分区及排序，呈现�
 UploadView.vue[EB6T]: F:提供视频选择、上传进度、草稿提示、转码状态重试和投稿审核反馈 | R:code:bilibili-web/src/composables/useVideoSubmission.ts,code:bilibili-web/src/views/CreatorSubmissionsView.vue | A:UploadView.vue,重试状态查询,清空草稿 | S:草稿仅在当前浏览器恢复，手填封面优先于转码预览，投稿结果按服务端状态提示待审或风控未通过
 VideoView.vue[EU7L]: F:组合HLS播放、云端续播、画质切换、弹幕、评论定位和视频互动 | R:code:bilibili-web/src/composables/usePlaybackHistory.ts,code:bilibili-web/src/composables/useCommentFocus.ts,code:bilibili-web/src/services/danmuConnection.ts,code:bilibili-web/src/components/WatchLaterButton.vue,code:bilibili-web/src/components/VideoCollectionButton.vue | A:load,changeQuality,sendDanmu,attachSource | S:并行准备续播后载入视频。切视频或画质前提交旧进度，换画质保留位置和播放状态，离页释放HLS及弹幕连接
 CreatorSubmissionsView.vue[EU5S]: F:分页查看本人投稿、从消息定位单件稿件并提交驳回后的改稿 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/components/SubmissionResubmitForm.vue | A:load,resubmit,/creator/submissions | S:video查询参数只加载指定稿件，常规列表可按状态筛选。重提后重新加载，只给已发布投稿提供公开查看入口
-CollectionsView.vue[EU5S]: F:按夹分页浏览和移除收藏视频，并创建、编辑、删除本人收藏夹 | R:code:bilibili-web/src/api/collections.ts,code:bilibili-web/src/components/CollectionFolderEditor.vue,code:bilibili-web/src/components/LibraryVideoRow.vue | A:load,saveFolder,requestDelete,deleteFolder,remove,/collections | S:省略夹ID表示全部，0是不可编辑删除的默认夹。删除先确认，失败保留目标以便重试，成功后清空筛选并重载第一页。创建成功切换到新夹，移除使用视频所在的夹。账号变化时清页并取消旧请求
+CollectionsView.vue[EU5M]: F:按夹分页浏览和移除收藏视频，并创建、编辑、删除本人收藏夹 | R:code:bilibili-web/src/api/collections.ts,code:bilibili-web/src/components/CollectionFolderEditor.vue,code:bilibili-web/src/components/LibraryVideoRow.vue | A:load,saveFolder,requestDelete,deleteFolder,remove,/collections | S:省略夹ID表示全部，0是不可编辑删除的默认夹。删除先确认，失败保留目标以便重试，成功后清空筛选并重载第一页。创建成功切换到新夹，移除使用视频所在的夹。账号变化时清页并取消旧请求
 WatchHistoryView.vue[EU5S]: F:展示账号云端观看历史、续播进度和单条删除操作 | R:code:bilibili-web/src/api/watchHistory.ts,code:bilibili-web/src/services/watchHistory.ts,code:bilibili-web/src/components/LibraryVideoRow.vue | A:/history,reload,remove | S:打开和窗口聚焦时刷新。先等同页提交并尝试补录，账号切换取消旧请求并清除列表
 FollowingFeedView.vue[EU5T]: F:展示当前账号的关注动态，复用视频卡片并提供刷新、游标续页和空列表入口 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/components/VideoCard.vue | A:load,/following | S:续页失败保留已加载内容和游标，账号变化取消请求并清除旧动态，卡片日期使用实际发布时间
 NotificationsView.vue[EU5S]: F:呈现评论与审核消息、打开目标并标为已读，提供账号级批量已读操作 | R:code:bilibili-web/src/api/index.ts,code:bilibili-web/src/stores/notifications.ts,code:bilibili-web/src/router/index.ts | A:load,destination,markOpened,markAllRead,/notifications | S:批量成功后取消在途列表请求并重载当前标签首屏，失败保留消息以便重试。账号变更隔离旧操作结果
@@ -847,8 +847,8 @@ broker.conf[FM3T]: F:配置开发 RocketMQ 主Broker、主题创建、刷盘和�
 minio.Dockerfile[OQ4T]: F:固定版本源码编译供故障矩阵使用的 MinIO 镜像 | R:- | A:docker/test/minio.Dockerfile | S:固定提交构建，最终用scratch承载无CGO二进制
 
 ===/<repository>/docs/===
-MEDIA_GOVERNANCE_RUNBOOK.md[SB4T]: F:说明媒资处理、审核、驳回重提和举报的演示及验收步骤 | R:code:scripts/e2e/browser-e2e.ps1 | A:闭环,演示,生产配置,自动回归 | S:重提复用已转码的原视频，须重新经过风控和人工审核
-PROJECT_DELIVERY.md[SG5S]: F:记录项目功能、首页续播、版本化验收及数据库升级与回退操作 | R:code:.github/workflows/ci.yml,code:scripts/verification/release-validation.ps1,code:bilibili-common/src/main/resources/db/migration/V12__reconcile_video_interaction_stats.sql | A:验收入口,V12互动计数升级,V14播放和弹幕计数升级,V15跨设备续播,V16稍后再看,本地发布验收 | S:本地完整发布验收绑定362cd1f。V12退应用保留迁移历史并清旧社交增量。V14前停旧同步器，V15和V16迁移后再部署对应服务和前端
+MEDIA_GOVERNANCE_RUNBOOK.md[SB4T]: F:说明媒资处理、审核、驳回重提和举报的演示及验收步骤 | R:code:scripts/e2e/browser-e2e.sh,code:scripts/e2e/reliability-e2e.sh | A:闭环,演示,生产配置,自动回归 | S:重提复用已转码的原视频，须重新经过风控和人工审核
+PROJECT_DELIVERY.md[SG5S]: F:记录项目功能、版本化验收及数据库升级与回退操作 | R:code:.github/workflows/ci.yml,code:scripts/verification/release-validation.sh,code:bilibili-common/src/main/resources/db/migration/V12__reconcile_video_interaction_stats.sql | A:验收入口,V12互动计数升级,V14播放和弹幕计数升级,V15跨设备续播,V16稍后再看,本地发布验收 | S:2026-12-04完整验收绑定8a6518b且工作区含未提交验收脚本。V12退应用保留迁移历史并清旧社交增量。V14前停旧同步器，V15和V16迁移后再部署对应服务和前端
 
 ===/<repository>/docs/architecture/===
 shared-modules-and-upload.md[SG4T]: F:记录共享模块依赖方向、上传子职责及兼容接口验证范围 | R:- | A:模块依赖,上传职责 | S:共享消息层依赖可靠性层，可靠性层不依赖MQ SDK
@@ -864,12 +864,12 @@ shared-modules-and-upload.md[SG4T]: F:记录共享模块依赖方向、上传子
 08-creator-analytics.md[SA3T]: F:说明创作者看板的日聚合、脏日期重建及统计口径 | R:- | A:核心时序,故障案例与验证 | S:点赞收藏以当前有效关系计入，非源行为历史
 09-content-governance.md[SB3T]: F:介绍内容审核、举报流程、业务状态和审计边界 | R:- | A:核心时序,设计取舍 | S:内容下架不能保证外发媒体地址同步失效
 10-read-cache-search.md[SP3T]: F:介绍短时缓存、版本失效、布隆过滤与搜索层的读路径 | R:- | A:核心时序,设计取舍 | S:布隆可能命中仍需数据源确认
-11-gateway-capacity.md[SP3T]: F:解释网关按IP限流、代理信任及容量测试的口径 | R:- | A:故障案例与验证,设计取舍 | S:限流配置值不能当作实测容量
+11-gateway-capacity.md[SP3T]: F:解释网关按IP限流、代理信任及容量测试的口径 | R:code:scripts/loadtest/resource-normalization.sh | A:故障案例与验证,设计取舍 | S:限流配置值不能当作实测容量
 12-observability-recovery.md[SO3T]: F:讲解请求关联、日志和指标，并串接失败消息定位及审计重放 | R:- | A:核心时序,设计取舍 | S:缺活动Span时生成的traceId无法证明有完整追踪
 13-frontend-playback.md[SU3T]: F:记录前端刷新、续传、播放及弹幕资源的生命周期与测试策略 | R:- | A:核心时序,故障案例与验证 | S:接口桩无法验证真实签名域名、跨域和编解码
-14-architecture-quality.md[SG3T]: F:解释共享模块、数据库迁移、分层测试与可复现交付 | R:- | A:核心时序,设计取舍 | S:业务服务共享数据库，部署拆分并未带来数据自治
+14-architecture-quality.md[SG3T]: F:解释共享模块、数据库迁移、分层测试与可复现交付 | R:code:scripts/verification/release-validation.sh | A:核心时序,设计取舍 | S:业务服务共享数据库，部署拆分并未带来数据自治
 15-media-encoding.md[SB3T]: F:解释首档优先发布、同批多档编码及硬件失败回退 | R:- | A:核心时序,设计取舍 | S:首档与后续输出分批，一次解码只适用于同批
-README.md[SG4S]: F:组织项目介绍、架构图、十五专题及面试和演示检查 | R:code:README.md | A:全项目专题导航,简历表述候选 | S:历史实测须保留场景口径
+README.md[SG4S]: F:组织项目介绍、架构图、十五专题及面试和演示检查 | R:code:README.md,code:scripts/e2e/reliability-e2e.sh | A:全项目专题导航,简历表述候选 | S:历史实测须保留场景口径
 
 ===/<repository>/docs/reports/===
 2026-09-11-release-validation-blocked.md[SV3T]: F:记录发布候选本地验证通过项与因视频CPU峰值超限而阻断 | R:- | A:最终候选复跑,未关闭项 | S:历史CPU口径需要厘清，不可直接提高门槛
@@ -893,7 +893,7 @@ README.md[SG4S]: F:组织项目介绍、架构图、十五专题及面试和演�
 2026-09-20-project-review.md[SG3T]: F:按业务链路总结已实现能力、历史验证与改进优先级 | R:- | A:项目亮点,进一步提升 | S:不将短时本地测试外推为生产SLO
 2026-10-10-inbox-lease-fencing.md[SR4T]: F:记录 Inbox 接管、业务行锁、重试及失败记录同事务修复 | R:- | A:实现,验收范围,运行边界 | S:正在处理的竞争投递抛回Broker，已成功才确认
 2026-11-02-message-lifecycle.md[SR4T]: F:记录消息归档、永久回执、受控重放和告警的实现及验证 | R:code:docs/runbooks/message-lifecycle.md | A:实现范围,验证记录 | S:不自动删除处理中消息、失败消息和永久凭证
-2026-11-02-outbox-browser-ci.md[SR4T]: F:记录 Outbox 租约隔离、浏览器 CI 分层及本地检查结果 | R:- | A:改动,已验证 | S:真实浏览器场景被发现及通过类型检查与实跑不同
+2026-11-02-outbox-browser-ci.md[SR4T]: F:记录 Outbox 租约隔离、浏览器 CI 分层及本地检查结果 | R:code:scripts/verification/release-validation.sh | A:改动,已验证 | S:真实浏览器场景被发现及通过类型检查与实跑不同
 2026-11-03-module-upload-decoupling.md[SG3T]: F:记录公共模块拆分、上传职责解耦和依赖门禁的验收边界 | R:code:docs/architecture/shared-modules-and-upload.md | A:变更范围,验证范围 | S:两套上传API和共享迁移保持原契约
 2026-11-04-transcode-fault-matrix.md[SR4T]: F:记录真实MySQL、MinIO、FFmpeg故障矩阵中7种场景及进程回收结果 | R:code:docs/runbooks/transcode-fault-matrix.md | A:结果,已验证的行为 | S:高档位补偿耗尽后首档仍须可解码
 2026-11-18-project-wrap-up.md[SV4T]: F:记录统一CI、发布依赖和MinIO准备调整及项目收尾的验证边界 | R:code:docs/PROJECT_DELIVERY.md | A:修改,本次检查 | S:Chromium结果使用模拟网关
@@ -903,7 +903,7 @@ README.md[SG4S]: F:组织项目介绍、架构图、十五专题及面试和演�
 message-lifecycle.md[SR5T]: F:规定消息数据保留、归档、查询和运维重放的操作方法 | R:code:bilibili-common/src/main/resources/db/migration/V11__message_lifecycle.sql | A:保留边界,配置与容量 | S:成功Inbox热记录可压缩但永久去重回执无自动删除
 observability-and-reliability.md[SO4T]: F:说明指标、日志、追踪入口与消息或服务告警的定位步骤 | R:- | A:入口与数据流,核心告警处置 | S:默认Alertmanager只聚合，通知接收器需部署配置
 outbox-lease-fencing.md[SR4T]: F:说明Outbox领取隔离、V10升级顺序与至少一次投递边界 | R:code:bilibili-common/src/main/resources/db/migration/V10__outbox_lease_fencing.sql | A:claim_token,locked_until | S:迁移前停止旧发布器，避免旧SQL越过围栏
-reliability-closure.md[SR5T]: F:说明 Outbox、Inbox、DLQ、搜索对账与故障恢复的操作路径 | R:- | A:保障范围,自动回归,对账和重建,人工处置 | S:发送成功未完成状态更新可能重复投递
+reliability-closure.md[SR5T]: F:说明 Outbox、Inbox、DLQ、搜索对账与故障恢复的操作路径 | R:code:scripts/e2e/reliability-e2e.sh | A:保障范围,自动回归,对账和重建,人工处置 | S:发送成功未完成状态更新可能重复投递
 transcode-fault-matrix.md[SR5T]: F:定义真实转码故障矩阵的启动条件、注入点及验证标准 | R:code:scripts/e2e/transcode-fault-matrix.sh | A:故障与断言,MinIO镜像准备,进程清理 | S:首档前断言失败收敛，首档后必须维持旧入口可读
 
 ===/<repository>/loadtest/===
@@ -925,23 +925,30 @@ bilibili-read.jmx[TP4S]: F:使用JMeter线程组混合请求视频列表、详�
 
 ===/<repository>/scripts/e2e/===
 browser-e2e.ps1[TQ4T]: F:在运行中的视频容器生成唯一本地媒体，运行真实后端Playwright并清理样本 | R:code:bilibili-web/playwright.real.config.ts | A:E2E_VIDEO_PATH,test:e2e:real | S:样本每次带唯一元数据以避免短路上传转码
+browser-e2e.sh[TQ5T]: F:生成带唯一元数据的短视频并运行真实Playwright浏览器旅程 | R:code:bilibili-web/e2e/journey.real.spec.ts,code:bilibili-web/playwright.real.config.ts | A:E2E_VIDEO_PATH,test:e2e:real | S:视频元数据必须唯一以避免秒传跳过转码；依赖reliability-e2e保持运行的真实栈
+common.sh[XQ6S]: F:为Linux验收脚本提供Compose、API、健康检查和MySQL共享函数 | R:code:docker-compose.yml,code:scripts/e2e/reliability-e2e.sh | A:compose,api_request,wait_until,mysql_scalar,curl_no_proxy | S:本地探测通过NO_PROXY=*绕过宿主代理；api_request把localhost:8080重写为GATEWAY_URL；MinIO客户端优先使用本地镜像回退
 compose-helpers.ps1[XQ5S]: F:封装跨平台Compose、curl、业务JSON请求、MySQL标量和等待断言 | R:- | A:Invoke-Compose,Invoke-CurlNoProxy,Invoke-BiliApi,Wait-Until | S:仅在curl调用期间修改无代理环境，HTTP成功仍检查业务success
 fault-drill.ps1[TR4T]: F:在隔离验证中短停MQ、Redis及ES并断言异步恢复和索引对账 | R:- | A:Invoke-ReliabilityFaultDrill | S:MQ故障期间仍核对播放，ES恢复后显式重建并对账
+fault-drill.sh[TR5T]: F:在真实Compose栈中依次演练RocketMQ、Redis和Elasticsearch短时停机及恢复对账 | R:code:scripts/e2e/reliability-e2e.sh,code:scripts/e2e/common.sh | A:run_reliability_fault_drill,outbox_pending,outbox_published_above,inbox_failures_cleared | S:播放链路在MQ和Redis停机时必须继续可读；ES恢复后先等Canal健康再重建与对账
 p1-reliability-drill.ps1[TR6L]: F:运行双转码Worker崩溃接管和双Canal并发切换演练，采样CDC积压 | R:code:docker-compose.p1.yml,code:scripts/e2e/compose-helpers.ps1 | A:CrashAfterPlayable,MeasureIndexCutover | S:用任务所有权、实际HLS可读性及索引一致性做现场断言，可保留首档后故障场景
 prepare-minio-test-image.sh[XQ4T]: F:为Testcontainers和隔离Compose导出可用的MinIO镜像 | R:code:docker/test/minio.Dockerfile | A:MINIO_TEST_IMAGE | S:先用本地或拉取固定镜像，拉取失败才构建固定源码的本地替代
 reliability-e2e.ps1[TQ6M]: F:用真实Compose验收视频发布播放、搜索、互动、作者统计和可选故障恢复 | R:code:docker-compose.e2e.yml,code:scripts/e2e/fault-drill.ps1,code:scripts/e2e/compose-helpers.ps1 | A:SkipBuild,RunFaultDrill,KeepRunning,KeepTestData,TestContextPath | S:互动及今日作者指标按本次视频断言。迟到事件先核对单视频落库，再用数据库作者当日总量校验趋势，以兼容演示账号既有数据
+reliability-e2e.sh[TQ7M]: F:驱动真实Compose验收上传、转码、发布、播放、搜索、互动、弹幕、创作者统计和可选故障演练 | R:code:scripts/e2e/common.sh,code:scripts/e2e/fault-drill.sh,code:scripts/e2e/browser-e2e.sh | A:record_stage,transcode_done,remove_e2e_test_data,write_e2e_test_context | S:通过唯一视频和请求编号隔离测试数据；清理会重建ES并删除本视频的CDC审计行；SLO阶段写入独立JSON
 transcode-fault-matrix.sh[TR5T]: F:检查Linux媒体工具及Docker，运行真实转码故障矩阵并保存报告 | R:code:scripts/e2e/prepare-minio-test-image.sh | A:transcode.fault.matrix,environment.txt,maven.log | S:使用隔离MySQL和MinIO，脚本传播Maven退出状态
 
 ===/<repository>/scripts/loadtest/===
 capacity-common.ps1[XP4M]: F:为容量脚本采样Compose容器CPU内存、MQ积压和k6指标并汇总峰值 | R:code:scripts/loadtest/resource-normalization.ps1 | A:Get-CapacityContainerResources,Get-CapacityRocketMqBacklog,Get-CapacityResourcePeaks | S:缺少容器stats或无法解析资源口径时失败
 p2-capacity-baseline.ps1[TP6L]: F:编排真实Compose下四场景预热、容量测量、异步对账和清理，并保存报告 | R:code:loadtest/capacity-baseline.json,code:scripts/loadtest/capacity-common.ps1,code:scripts/loadtest/capacity-convergence.ps1 | A:Invoke-K6CapacityPhase,Test-ScenarioMeasurement,New-TranscodeFixture | S:测量丢弃迭代时失败，缺MQ观测默认失败。阶段请求标识不同，每轮转码素材摘要唯一以限定清理范围
 resource-normalization.ps1[XP5S]: F:从Docker inspect优先级解析CPU核数并归一化运行采样百分比 | R:- | A:Get-CpuQuotaCoresFromInspect,Convert-RawCpuToQuotaPercent | S:优先NanoCpus，其次配额周期、CpuCount或Cpuset，缺有效配额拒绝比较
+resource-normalization.sh[XP4T]: F:从Docker inspect解析容器CPU配额并把原始CPU百分比换算为配额使用率 | R:code:scripts/loadtest/run-write-slo.sh,code:scripts/loadtest/test-resource-normalization.sh | A:get_cpu_quota_cores_from_inspect,cpuset_core_count,convert_raw_cpu_to_quota_percent,get_resource_role | S:缺少NanoCpus、CpuQuota/CpuPeriod、CpuCount和Cpuset时拒绝比较，防止把宿主百分比当成配额
 run-write-slo.ps1[TP6L]: F:运行写路径k6混合场景，融合E2E阶段、应用错误、配额与MQ采样输出SLO报告 | R:code:loadtest/write-slo.json,code:loadtest/write-baseline.js | A:BaseUrl,SloConfigPath,E2eReportPath,ReportPath | S:旧cpuPercent字段沿用配额使用率语义，Worker资源按角色汇总
+run-write-slo.sh[XP6M]: F:启动k6写链路压测并汇总延迟、错误率、容器资源峰值和RocketMQ积压 | R:code:scripts/e2e/common.sh,code:scripts/loadtest/resource-normalization.sh,code:loadtest/write-baseline.js,code:loadtest/write-slo.json | A:get_resource_targets,get_container_resources,get_rocketmq_backlog,metric_p95 | S:k6以宿主UID写summary；资源按配额核数归一化；MQ指标缺失时默认判失败
 test-resource-normalization.ps1[TP3T]: F:校验一核、四核、Cpuset和半载情况下的CPU配额换算 | R:code:scripts/loadtest/resource-normalization.ps1 | A:test-resource-normalization.ps1 | S:-
 capacity-convergence.ps1[TP5T]: F:核对弹幕阶段记录、视频计数、转码终态和各Worker的HLS主列表 | R:code:scripts/loadtest/p2-capacity-baseline.ps1,code:scripts/e2e/compose-helpers.ps1 | A:Confirm-CapacityDanmu,Confirm-CapacityTranscode | S:弹幕以两阶段独立编号对账。转码按本轮文件摘要限定数据库行，再与Worker领取日志和可读主列表交叉校验
 
 ===/<repository>/scripts/verification/===
 release-validation.ps1[OV6M]: F:串联环境检查、完整后端验证、真实Compose、可选浏览器和写路径SLO | R:code:scripts/e2e/reliability-e2e.ps1,code:scripts/loadtest/run-write-slo.ps1 | A:RunFaultDrill,RunBrowserE2e,release-validation.json | S:要求干净工作区以绑定版本，后端显式启用媒体故障矩阵并要求零跳过
+release-validation.sh[OV8M]: F:串联环境记录、资源自检、后端verify、真实Compose、浏览器和写链路SLO并生成发布报告 | R:code:scripts/e2e/reliability-e2e.sh,code:scripts/e2e/browser-e2e.sh,code:scripts/loadtest/run-write-slo.sh,code:.github/workflows/ci.yml | A:on_exit,write_release_report | S:默认要求干净工作树，可用--allow-dirty记录未提交改动；网关宿主机端口由GATEWAY_HOST_PORT控制；失败仍写报告并清理测试数据
 verify-compose-helpers-portability.ps1[TQ4T]: F:验证跨平台curl单路径解析、参数传递不展开通配符及真实请求头 | R:code:scripts/e2e/compose-helpers.ps1 | A:verify-compose-helpers-portability.ps1 | S:使用本地文件和回环监听作探针
 
 ===/<repository>/bilibili-common-reliability/src/main/java/com/gary/bilibili/common/social/===
@@ -961,10 +968,10 @@ VideoCounterBatchRepository.java[PR7T]: F:按固定批次身份幂等提交播�
 VideoCounterSync.java[MR8T]: F:固定Redis计数批次，调用MySQL幂等写入后确认批次并删除详情缓存 | R:code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounter.java,code:bilibili-common-reliability/src/main/java/com/gary/bilibili/common/stats/VideoCounterBatchRepository.java | A:synchronize | S:Lua原子移出实时增量并保存批次身份，未确认前始终复用它。只有当前批次的确认可以删除快照。新到增量留在实时字段并保留待处理标记
 
 ===/<repository>/bilibili-web/e2e/===
-realWatchHistory.ts[TU5S]: F:通过真实浏览器验证首页跨设备续播、删除同步及迟到进度拒绝 | R:code:bilibili-web/playwright.real.config.ts,code:bilibili-web/src/components/ContinueWatchingShelf.vue,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchHistoryController.java | A:loginCreator,verifyRealWatchHistory | S:独立浏览器上下文使用真实登录和HLS，首页进度及恢复位置与服务器记录比较，删除后旧播放器发送必须返回409
+realWatchHistory.ts[TU5S]: F:通过真实浏览器验证首页跨设备续播、删除同步及迟到进度拒绝 | R:code:bilibili-web/playwright.real.config.ts,code:bilibili-web/src/components/ContinueWatchingShelf.vue,code:bilibili-video-service/src/main/java/com/gary/bilibili/video/controller/WatchHistoryController.java | A:loginCreator,verifyRealWatchHistory | S:独立浏览器上下文使用真实登录和HLS；首页进度与单条状态是独立读取，按120ms容差比较；删除后旧播放器发送必须返回409
 realWatchLater.ts[TU5T]: F:用两个独立浏览器会话验证同账号稍后再看加入及移除同步 | R:code:bilibili-web/e2e/realWatchHistory.ts,code:bilibili-web/src/components/WatchLaterButton.vue | A:verifyRealWatchLater | S:第二个会话从真实清单移除后，第一个会话重新加载核对按钮状态
 mockCollections.ts[TU4T]: F:为 Chromium 旅程模拟收藏夹编辑删除、收藏状态及分页 | R:code:bilibili-web/src/api/collections.ts | A:mockCollections,failFirstAdd,failFirstDelete | S:校验写入的账号头。指定首次添加或删除失败后保留原状态供重试；删除夹同时移除其收藏行
 
 ===/<repository>/bilibili-social-service/src/test/java/com/gary/bilibili/social/mapper/===
 CollectionStatusMySqlIT.java[TB5T]: F:用已迁移的MySQL和模拟HTTP会话验证收藏状态隔离、来源可见性与旧账号写入拒绝 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/controller/CollectionController.java,code:bilibili-social-service/src/main/java/com/gary/bilibili/social/mapper/CollectionMapper.java | A:returnsOnlyVisibleMembershipsAndRejectsWritesAfterAnAccountChange | S:真实执行Mapper SQL，会话由测试替换。用同视频跨账号及停用、已删、错归属夹区分边界
-CollectionFolderDeletionMySqlIT.java[TB4M]: F:用真实 MySQL 验证收藏夹删除的账号隔离、幂等与统计联动 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/service/impl/CollectionServiceImpl.java | A:deletesOnlyOwnedFolderMembershipsWithoutDoubleCountingRetries | S:覆盖账号头不符、越权、重复删除、保留其他夹关系及视频计数与创作者统计事件。事务由测试显式包裹
+CollectionFolderDeletionMySqlIT.java[TB4T]: F:用真实 MySQL 验证收藏夹删除的账号隔离、幂等与统计联动 | R:code:bilibili-social-service/src/main/java/com/gary/bilibili/social/service/impl/CollectionServiceImpl.java | A:deletesOnlyOwnedFolderMembershipsWithoutDoubleCountingRetries | S:覆盖账号头不符、越权、重复删除、保留其他夹关系及视频计数与创作者统计事件。事务由测试显式包裹
