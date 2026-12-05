@@ -74,7 +74,14 @@ export async function verifyRealWatchHistory(
     await second.getByRole('link', { name: 'BiliCloud 首页' }).click()
     const shelf = second.getByRole('region', { name: '继续观看' })
     const resumeLink = shelf.getByRole('link', { name: video.title, exact: true })
-    await expect(resumeLink.getByRole('progressbar')).toHaveAttribute('value', String(Math.round(savedPosition * 1000)))
+    // The shelf and the single-entry state endpoint are independent reads. A
+    // heartbeat can persist a slightly newer position between them, so compare
+    // within the same tolerance used for the resume position above.
+    const resumeProgress = resumeLink.getByRole('progressbar')
+    await expect(resumeProgress).toBeVisible()
+    await expect.poll(async () => Math.abs(
+      Number(await resumeProgress.getAttribute('value')) - Math.round(savedPosition * 1000),
+    )).toBeLessThanOrEqual(120)
     await second.evaluate(() => {
       const captureResume = (event: Event) => {
         if (event.target instanceof HTMLVideoElement && event.target.currentTime > 0.25) {
