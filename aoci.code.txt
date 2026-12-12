@@ -24,10 +24,10 @@ ci.yml[OV7S]: F:编排后端、前端、Compose及完整发布验收并保存运
 settings.xml[FV3T]: F:提供 Maven 构建的仓库镜像与项目内依赖缓存配置 | R:- | A:localRepository,mirrorOf | S:镜像ID虽然叫alimaven，实际地址是Maven Central
 
 ===/<repository>/.repo_memory/===
-PROFILE.md[SG3T]: F:作为仓库记忆入口，给出绑定提交、模块职责和媒体、可靠性及验收调查路径 | R:code:README.md,code:.repo_memory/resources/commits.md | A:Major Areas,Provider Context,Incremental Update Scope | S:轻量地图源于文档。快照未取得PR和Issue证据，不能据此判定当前行为或远端记录
+PROFILE.md[SG3T]: F:作为仓库记忆入口，给出8a6518b快照的模块地图、证据范围及专题调查路径 | R:code:README.md,code:.repo_memory/resources/commits.md | A:Major Areas,Provider Context,Incremental Update Scope | S:轻量地图源于文档，未核验源码或CI；快照缺少PR与Issue证据
 
 ===/<repository>/.repo_memory/resources/===
-commits.md[SG2L]: F:按本地Git提交组织改动摘要、相关模块、路径和验证入口 | R:code:.repo_memory/PROFILE.md | A:Commit Resource Snapshot,git_commit_facets | S:基于原始提交条目和增量Git证据，止于文内记录的快照提交，未执行应用验收
+commits.md[SG2L]: F:按本地Git提交归集截至8a6518b的90条改动摘要、模块、路径与验证调查入口 | R:code:.repo_memory/PROFILE.md | A:Commit Resource Snapshot,git_commit_facets | S:增量条目依据本地Git证据，未重新验收应用或核验远端PR状态
 
 ===/<repository>/.vite/deps/===
 _metadata.json[XV1T]: F:保存 Vite 依赖预构建的失效指纹与优化产物清单 | R:- | A:configHash,lockfileHash,optimized,chunks | S:该快照的优化与分块清单为空

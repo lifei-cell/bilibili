@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-18T15:31:50Z",
-  "updated_at": "2026-12-05T03:26:41Z",
+  "updated_at": "2026-12-12T01:31:20Z",
   "files": {
     ".env.prod.example": {
       "role": "index",
@@ -35,15 +35,15 @@
     },
     ".repo_memory/PROFILE.md": {
       "role": "index",
-      "sha256": "5ac17f2e2cb6fefdcea0c9f2ed600cf468c500edab3fcbe155178c236bfaa746",
-      "size": 5615,
-      "normalized_sha256": "5ac17f2e2cb6fefdcea0c9f2ed600cf468c500edab3fcbe155178c236bfaa746"
+      "sha256": "aa870247bcac74ca35054ca718af38673d3476e1e87f3879a80221e1cdb2546a",
+      "size": 5761,
+      "normalized_sha256": "a747c73592694eadd29f957a2d6b234a18f83293ec8812fe2a07162d0152cd6c"
     },
     ".repo_memory/resources/commits.md": {
       "role": "index",
-      "sha256": "8f230198a52e097c5fd8116dfb326c2388ce777e875f785275141f26fa58b860",
-      "size": 80406,
-      "normalized_sha256": "8f230198a52e097c5fd8116dfb326c2388ce777e875f785275141f26fa58b860"
+      "sha256": "c85827182136ef25d26a8a2534a66a20da78c6cfb5209d1b39257a46807a5727",
+      "size": 110288,
+      "normalized_sha256": "ca54021c3f32a9aed946106e2bfe5b644f69341f212b8961e25b1f9ef7c324f7"
     },
     ".vite/deps/_metadata.json": {
       "role": "index",
@@ -71,9 +71,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "09d4a41609ea8cf1452aad61b10d7ac4128f0d177d419759620648494d8daf03",
-      "size": 162710,
-      "normalized_sha256": "09d4a41609ea8cf1452aad61b10d7ac4128f0d177d419759620648494d8daf03"
+      "sha256": "2038e2d2bab989496cddd82487faca4cbb609ed50865652fa73a2929a101bd1f",
+      "size": 162676,
+      "normalized_sha256": "2038e2d2bab989496cddd82487faca4cbb609ed50865652fa73a2929a101bd1f"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -2837,8 +2837,8 @@
     },
     "bilibili-web/package-lock.json": {
       "role": "observe",
-      "sha256": "e189b97b51977eaf4b066462fad496a8177809c629e6bb7d9f72c5209a0cf446",
-      "size": 175306,
+      "sha256": "95d7d1815aaf4c006bf0aa8831f8a2e4678b39ca182516251f2d95a5d145f9ea",
+      "size": 180301,
       "normalized_sha256": "e189b97b51977eaf4b066462fad496a8177809c629e6bb7d9f72c5209a0cf446"
     },
     "bilibili-web/package.json": {
@@ -3047,8 +3047,8 @@
     },
     "bilibili-web/src/services/watchHistory.test.ts": {
       "role": "observe",
-      "sha256": "8e348d7a1469e68110dc9915ae60d78e1bfb7208ea56b60f6493cf9ec38be67b",
-      "size": 3716,
+      "sha256": "444865241fede9f78949b5994422a71da99cb27a6ea844feb16c61be31681b95",
+      "size": 3717,
       "normalized_sha256": "8e348d7a1469e68110dc9915ae60d78e1bfb7208ea56b60f6493cf9ec38be67b"
     },
     "bilibili-web/src/services/watchHistory.ts": {
@@ -3716,6 +3716,178 @@
       "sha256": "d5dc062c1afd7e911fc37420461bb1b14023166e616be5254baa6fcdb3e2e44c",
       "size": 1903,
       "normalized_sha256": "d5dc062c1afd7e911fc37420461bb1b14023166e616be5254baa6fcdb3e2e44c"
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/content/css/jquery-ui.min.css": {
+      "role": "observe",
+      "sha256": "f15294ab450733912ff866267975ca89cccb4b1856d196207748f9c9b4e5e853",
+      "size": 31583,
+      "normalized_sha256": "f15294ab450733912ff866267975ca89cccb4b1856d196207748f9c9b4e5e853"
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/content/css/jquery-ui.structure.min.css": {
+      "role": "observe",
+      "sha256": "bab747ea6110cd47882d81f868ceb2450263e00cce7fc8cee47df3571a242659",
+      "size": 15548,
+      "normalized_sha256": "bab747ea6110cd47882d81f868ceb2450263e00cce7fc8cee47df3571a242659"
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/content/css/jquery-ui.theme.min.css": {
+      "role": "observe",
+      "sha256": "b792593723cee8059782c9b2d9accf124ec37dcab1043848fe8660c34024b5db",
+      "size": 14436,
+      "normalized_sha256": "b792593723cee8059782c9b2d9accf124ec37dcab1043848fe8660c34024b5db"
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/content/js/jquery-ui.min.js": {
+      "role": "observe",
+      "sha256": "08b13c0ce0b7a383d89e0e671e0aefaf58ef4e656cbeab2120e4e14476f8c8e1",
+      "size": 253668,
+      "normalized_sha256": "08b13c0ce0b7a383d89e0e671e0aefaf58ef4e656cbeab2120e4e14476f8c8e1"
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/content/js/jquery.numberformatter-1.2.3.min.js": {
+      "role": "observe",
+      "sha256": "97c9ddbd879370412e06b4025a76672e77d8744bb60db46159846df86085caf2",
+      "size": 4675,
+      "normalized_sha256": "97c9ddbd879370412e06b4025a76672e77d8744bb60db46159846df86085caf2"
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/content/js/jquery.tablesorter.min.js": {
+      "role": "observe",
+      "sha256": "30960c23251ab66e737673700a99848027ade8cefb2d9762ee981a112e8fe361",
+      "size": 37976,
+      "normalized_sha256": "30960c23251ab66e737673700a99848027ade8cefb2d9762ee981a112e8fe361"
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/sbadmin2-1.0.7/bower_components/flot.tooltip/js/excanvas.min.js": {
+      "role": "observe",
+      "sha256": "f98cb332c803a746862b762c94e95379b2407d1a87af8c69299590a4e9473781",
+      "size": 19415,
+      "normalized_sha256": "f98cb332c803a746862b762c94e95379b2407d1a87af8c69299590a4e9473781"
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/sbadmin2-1.0.7/bower_components/flot.tooltip/js/jquery.flot.tooltip.min.js": {
+      "role": "observe",
+      "sha256": "13611a6e939373f3438680b69d2458bbd711fd17295e326053da94eb6fe6cd51",
+      "size": 7380,
+      "normalized_sha256": "13611a6e939373f3438680b69d2458bbd711fd17295e326053da94eb6fe6cd51"
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/sbadmin2-1.0.7/bower_components/flot/excanvas.min.js": {
+      "role": "observe",
+      "sha256": "6201dbbd9beb94d8a241a0debf2cc2e6efc07ec69f4d1f116984e21b459ee569",
+      "size": 19314,
+      "normalized_sha256": "6201dbbd9beb94d8a241a0debf2cc2e6efc07ec69f4d1f116984e21b459ee569"
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/sbadmin2-1.0.7/bower_components/font-awesome/css/font-awesome.min.css": {
+      "role": "observe",
+      "sha256": "0fb1bbca73646e8e2b93c82e8d8b219647b13d4b440c48e338290b9a685b8de1",
+      "size": 21984,
+      "normalized_sha256": "0fb1bbca73646e8e2b93c82e8d8b219647b13d4b440c48e338290b9a685b8de1"
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/sbadmin2-1.0.7/bower_components/font-awesome/fonts/FontAwesome.otf": {
+      "role": "observe",
+      "sha256": "0d34da07e5cbcb4ff087b397966a9f9ffb4d6ed7c7060568565203c02f3fee11",
+      "size": 85908
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/sbadmin2-1.0.7/bower_components/font-awesome/fonts/fontawesome-webfont.eot": {
+      "role": "observe",
+      "sha256": "e511891d3e01b0b27aed51a219ced5119e2c3d0460465af8242e9bff4cb61b77",
+      "size": 56006
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/sbadmin2-1.0.7/bower_components/font-awesome/fonts/fontawesome-webfont.svg": {
+      "role": "observe",
+      "sha256": "d5b5636ebb2e124810436200086b74a60dff9e8a8be7f4a1088bf5d3458bc3c8",
+      "size": 287007,
+      "normalized_sha256": "d5b5636ebb2e124810436200086b74a60dff9e8a8be7f4a1088bf5d3458bc3c8"
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/sbadmin2-1.0.7/bower_components/font-awesome/fonts/fontawesome-webfont.ttf": {
+      "role": "observe",
+      "sha256": "4d6eb9e9d852a2a6f74e7c428456a2f07fc63a1613d10192d8ed3401d9da5ffa",
+      "size": 112160
+    },
+    "loadtest/reports/jmeter-read-300rps-20260807-134503/sbadmin2-1.0.7/bower_components/font-awesome/fonts/fontawesome-webfont.woff": {
+      "role": "observe",
+      "sha256": "199411f659f41aaccb959bacb1b0de30e54f244352a48c6f9894e65ae0f8a9a1",
+      "size": 65452
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/content/css/jquery-ui.min.css": {
+      "role": "observe",
+      "sha256": "f15294ab450733912ff866267975ca89cccb4b1856d196207748f9c9b4e5e853",
+      "size": 31583,
+      "normalized_sha256": "f15294ab450733912ff866267975ca89cccb4b1856d196207748f9c9b4e5e853"
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/content/css/jquery-ui.structure.min.css": {
+      "role": "observe",
+      "sha256": "bab747ea6110cd47882d81f868ceb2450263e00cce7fc8cee47df3571a242659",
+      "size": 15548,
+      "normalized_sha256": "bab747ea6110cd47882d81f868ceb2450263e00cce7fc8cee47df3571a242659"
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/content/css/jquery-ui.theme.min.css": {
+      "role": "observe",
+      "sha256": "b792593723cee8059782c9b2d9accf124ec37dcab1043848fe8660c34024b5db",
+      "size": 14436,
+      "normalized_sha256": "b792593723cee8059782c9b2d9accf124ec37dcab1043848fe8660c34024b5db"
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/content/js/jquery-ui.min.js": {
+      "role": "observe",
+      "sha256": "08b13c0ce0b7a383d89e0e671e0aefaf58ef4e656cbeab2120e4e14476f8c8e1",
+      "size": 253668,
+      "normalized_sha256": "08b13c0ce0b7a383d89e0e671e0aefaf58ef4e656cbeab2120e4e14476f8c8e1"
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/content/js/jquery.numberformatter-1.2.3.min.js": {
+      "role": "observe",
+      "sha256": "97c9ddbd879370412e06b4025a76672e77d8744bb60db46159846df86085caf2",
+      "size": 4675,
+      "normalized_sha256": "97c9ddbd879370412e06b4025a76672e77d8744bb60db46159846df86085caf2"
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/content/js/jquery.tablesorter.min.js": {
+      "role": "observe",
+      "sha256": "30960c23251ab66e737673700a99848027ade8cefb2d9762ee981a112e8fe361",
+      "size": 37976,
+      "normalized_sha256": "30960c23251ab66e737673700a99848027ade8cefb2d9762ee981a112e8fe361"
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/sbadmin2-1.0.7/bower_components/flot.tooltip/js/excanvas.min.js": {
+      "role": "observe",
+      "sha256": "f98cb332c803a746862b762c94e95379b2407d1a87af8c69299590a4e9473781",
+      "size": 19415,
+      "normalized_sha256": "f98cb332c803a746862b762c94e95379b2407d1a87af8c69299590a4e9473781"
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/sbadmin2-1.0.7/bower_components/flot.tooltip/js/jquery.flot.tooltip.min.js": {
+      "role": "observe",
+      "sha256": "13611a6e939373f3438680b69d2458bbd711fd17295e326053da94eb6fe6cd51",
+      "size": 7380,
+      "normalized_sha256": "13611a6e939373f3438680b69d2458bbd711fd17295e326053da94eb6fe6cd51"
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/sbadmin2-1.0.7/bower_components/flot/excanvas.min.js": {
+      "role": "observe",
+      "sha256": "6201dbbd9beb94d8a241a0debf2cc2e6efc07ec69f4d1f116984e21b459ee569",
+      "size": 19314,
+      "normalized_sha256": "6201dbbd9beb94d8a241a0debf2cc2e6efc07ec69f4d1f116984e21b459ee569"
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/sbadmin2-1.0.7/bower_components/font-awesome/css/font-awesome.min.css": {
+      "role": "observe",
+      "sha256": "0fb1bbca73646e8e2b93c82e8d8b219647b13d4b440c48e338290b9a685b8de1",
+      "size": 21984,
+      "normalized_sha256": "0fb1bbca73646e8e2b93c82e8d8b219647b13d4b440c48e338290b9a685b8de1"
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/sbadmin2-1.0.7/bower_components/font-awesome/fonts/FontAwesome.otf": {
+      "role": "observe",
+      "sha256": "0d34da07e5cbcb4ff087b397966a9f9ffb4d6ed7c7060568565203c02f3fee11",
+      "size": 85908
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/sbadmin2-1.0.7/bower_components/font-awesome/fonts/fontawesome-webfont.eot": {
+      "role": "observe",
+      "sha256": "e511891d3e01b0b27aed51a219ced5119e2c3d0460465af8242e9bff4cb61b77",
+      "size": 56006
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/sbadmin2-1.0.7/bower_components/font-awesome/fonts/fontawesome-webfont.svg": {
+      "role": "observe",
+      "sha256": "d5b5636ebb2e124810436200086b74a60dff9e8a8be7f4a1088bf5d3458bc3c8",
+      "size": 287007,
+      "normalized_sha256": "d5b5636ebb2e124810436200086b74a60dff9e8a8be7f4a1088bf5d3458bc3c8"
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/sbadmin2-1.0.7/bower_components/font-awesome/fonts/fontawesome-webfont.ttf": {
+      "role": "observe",
+      "sha256": "4d6eb9e9d852a2a6f74e7c428456a2f07fc63a1613d10192d8ed3401d9da5ffa",
+      "size": 112160
+    },
+    "loadtest/reports/jmeter-smoke-20260807-134400/sbadmin2-1.0.7/bower_components/font-awesome/fonts/fontawesome-webfont.woff": {
+      "role": "observe",
+      "sha256": "199411f659f41aaccb959bacb1b0de30e54f244352a48c6f9894e65ae0f8a9a1",
+      "size": 65452
     },
     "loadtest/transcode-baseline.js": {
       "role": "index",
